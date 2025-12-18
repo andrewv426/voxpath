@@ -1,0 +1,49 @@
+# Build Artifacts
+build/
+bin/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+install_manifest.txt
+Makefile
+cmake-build-*/
+.cmake/
+
+# OS Specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*.user
+*.suo
+*.vshost.*
+*.vshost.*.manifest
+.history/
+.project
+.settings/
+.cproject
+
+# Junk
+*~
+*.log

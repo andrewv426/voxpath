@@ -65,30 +65,22 @@ bool AudioCapture::isActive() const {
     return Pa_IsStreamActive(stream_) == 1;
 }
 
-int AudioCapture::paCallback(const void* inputBuffer, void* outputBuffer,
+int AudioCapture::paCallback(const void* inputBuffer, void* /*outputBuffer*/,
                              unsigned long framesPerBuffer,
-                             const PaStreamCallbackTimeInfo* timeInfo,
-                             PaStreamCallbackFlags statusFlags,
+                             const PaStreamCallbackTimeInfo* /*timeInfo*/,
+                             PaStreamCallbackFlags /*statusFlags*/,
                              void* userData) {
     auto* self = static_cast<AudioCapture*>(userData);
     const float* in = static_cast<const float*>(inputBuffer);
 
-    // Write to lock-free ring buffer
-    // Note: In a real-time thread, we should avoid logging or complex logic.
-    // If write fails (buffer full), we drop frames (overrun).
-    
     if (inputBuffer == nullptr) {
-        // Input underflow or silent
-        // We could write zeros, but for now we just ignore
         return paContinue;
     }
 
     // Attempt to write all frames
     size_t written = self->ringBuffer_.write(in, framesPerBuffer);
+    (void)written; // Avoid unused variable warning
     
-    // If written < framesPerBuffer, we have a buffer overrun condition.
-    // In a production system we might increment a counter here.
-
     return paContinue;
 }
 
