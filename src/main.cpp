@@ -59,9 +59,9 @@ int main() {
         std::atomic<bool> running(true);
         std::thread processor(processingLoop, std::ref(ringBuffer), std::ref(running));
 
-        // Let it run for 15 seconds
-        // In a real app we'd wait for user input or signal
-        std::this_thread::sleep_for(std::chrono::seconds(15));
+        // Run until user presses Enter
+        std::cout << "Press [ENTER] to stop..." << std::endl;
+        std::cin.get();
         
         running = false;
         if (processor.joinable()) {
