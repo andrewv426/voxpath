@@ -26,6 +26,7 @@ endif()
 add_executable(VoxPath
     src/main.cpp
     src/AudioCapture.cpp
+    src/FeatureExtractor.cpp
 )
 
 target_include_directories(VoxPath PRIVATE 
@@ -41,6 +42,11 @@ else()
     message(STATUS "PkgConfig for PortAudio not found. Attempting direct link -lportaudio")
     target_link_libraries(VoxPath PRIVATE portaudio)
 endif()
+
+# Find and Link FFTW3
+pkg_check_modules(FFTW3 REQUIRED fftw3f)
+target_include_directories(VoxPath PRIVATE ${FFTW3_INCLUDE_DIRS})
+target_link_libraries(VoxPath PRIVATE ${FFTW3_LIBRARIES})
 
 # Compiler warnings
 if(MSVC)

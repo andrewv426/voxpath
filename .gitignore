@@ -10,6 +10,14 @@ out/
 *.dylib
 *.dll
 *.exe
+VoxPath
+
+# Debugging & Data
+*.wav
+*.csv
+*.npy
+*.dSYM/
+compile_commands.json
 
 # CMake
 CMakeCache.txt
