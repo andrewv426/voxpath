@@ -27,6 +27,7 @@ add_executable(VoxPath
     src/main.cpp
     src/AudioCapture.cpp
     src/FeatureExtractor.cpp
+    src/InferenceEngine.cpp
 )
 
 target_include_directories(VoxPath PRIVATE 
@@ -47,6 +48,12 @@ endif()
 pkg_check_modules(FFTW3 REQUIRED fftw3f)
 target_include_directories(VoxPath PRIVATE ${FFTW3_INCLUDE_DIRS})
 target_link_libraries(VoxPath PRIVATE ${FFTW3_LIBRARIES})
+
+# Find and Link ONNX Runtime
+# Note: macOS homebrew often puts it in a path that requires standard find_package or pkg_check
+pkg_check_modules(ONNXRUNTIME REQUIRED libonnxruntime)
+target_include_directories(VoxPath PRIVATE ${ONNXRUNTIME_INCLUDE_DIRS})
+target_link_libraries(VoxPath PRIVATE ${ONNXRUNTIME_LIBRARIES})
 
 # Compiler warnings
 if(MSVC)

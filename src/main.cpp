@@ -1,6 +1,7 @@
 #include "RingBuffer.h"
 #include "AudioCapture.h"
 #include "FeatureExtractor.h"
+#include "InferenceEngine.h"
 #include <iostream>
 #include <vector>
 #include <thread>
@@ -13,6 +14,11 @@ void processingLoop(VoxPath::RingBuffer<float>& buffer, std::atomic<bool>& runni
     const int SAMPLE_RATE = 44100;
     
     VoxPath::FeatureExtractor extractor(SAMPLE_RATE, FFT_SIZE);
+    
+    // Initialize Inference Engine (Path relative to build dir or absolute)
+    // For simplicity, we assume running from build root where voxpath_model.onnx is copied or path is fixed
+    VoxPath::InferenceEngine inference("../voxpath_model.onnx"); 
+    
     std::vector<float> chunk(FFT_SIZE);
 
     std::cout << "  -> Processing Thread Started (FFT Size: " << FFT_SIZE << ")" << std::endl;
@@ -30,9 +36,16 @@ void processingLoop(VoxPath::RingBuffer<float>& buffer, std::atomic<bool>& runni
             
             // Only print if we detect voice (F0 > 0)
             if (features.f0 > 0.0) {
+                // Normalize for model (Simple heuristic: F0/300, Amp/1.0)
+                float normPitch = static_cast<float>(features.f0) / 300.0f;
+                float normAmp = static_cast<float>(features.amplitude);
+
+                float prob = inference.predict(normPitch, normAmp);
+
                 std::cout << "\r[VOICE] F0: " << std::fixed << std::setprecision(1) << features.f0 << " Hz"
-                          << " | Jitter: " << std::setprecision(2) << features.jitter
-                          << " | Shimmer: " << std::setprecision(2) << features.shimmer
+                          << " | Jit: " << std::setprecision(2) << features.jitter
+                          << " | Shim: " << std::setprecision(2) << features.shimmer
+                          << " | Prob: " << std::setprecision(2) << prob
                           << "   " << std::flush;
             } else {
                  std::cout << "\r[....] Listening...                                 " << std::flush;
