@@ -75,17 +75,16 @@ export const useVoxPath = () => {
                     console.error("[INIT] Module not found!");
                 }
 
-                // TEMPORARILY DISABLED: ONNX loading has wasm issues with Vite
-                // Will fix after verifying audio visualization works
-                console.log("[INIT] Skipping ONNX for now (will add back)");
-                /*
+                // Configure ONNX Runtime to load Wasm from root (public folder)
+                ort.env.wasm.wasmPaths = '/';
+
+                // Load ONNX Model
                 try {
                     ortSessionRef.current = await ort.InferenceSession.create('/voxpath_model.onnx');
                     console.log("[INIT] ONNX Model Loaded");
                 } catch (e) {
                     console.error("[INIT] ONNX load failed:", e);
                 }
-                */
 
                 setIsReady(true);
                 console.log("[INIT] Ready!");
@@ -165,8 +164,7 @@ export const useVoxPath = () => {
 
                     setFeatures(feats);
 
-                    // TEMPORARILY DISABLED: ONNX inference
-                    /*
+                    // ONNX Inference (only if voice detected)
                     if (feats.f0 > 0 && ortSessionRef.current) {
                         const normPitch = feats.f0 / 300.0;
                         const normAmp = feats.amplitude;
@@ -175,7 +173,6 @@ export const useVoxPath = () => {
                         const prob = results.output.data[1] as number;
                         setProbability(prob);
                     }
-                    */
                 } catch (e) {
                     console.error("[MSG] Processing error:", e);
                 }
