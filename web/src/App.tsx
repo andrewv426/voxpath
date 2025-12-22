@@ -5,7 +5,7 @@ import { ProbabilityMeter } from './components/ProbabilityMeter'
 import { WaveformVisualizer } from './components/WaveformVisualizer'
 
 function App() {
-  const { isReady, isRecording, features, probability, rawData, start, stop } = useVoxPath();
+  const { isReady, isRecording, isCalibrating, features, probability, rawData, start, stop, calibrate } = useVoxPath();
 
   return (
     <div className="container">
@@ -17,6 +17,11 @@ function App() {
         ) : (
           <button onClick={isRecording ? stop : start} className={isRecording ? 'recording' : ''}>
             {isRecording ? 'Stop Microphone' : 'Start Microphone'}
+          </button>
+        )}
+        {isReady && !isRecording && (
+          <button onClick={calibrate} disabled={isCalibrating} style={{ marginLeft: '10px' }}>
+            {isCalibrating ? 'Calibrating...' : 'Calibrate Silence'}
           </button>
         )}
       </div>

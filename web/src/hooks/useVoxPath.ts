@@ -17,6 +17,7 @@ export interface VoxPathFeatures {
 export const useVoxPath = () => {
     const [isReady, setIsReady] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
+    const [isCalibrating, setIsCalibrating] = useState(false);
     const [features, setFeatures] = useState<VoxPathFeatures>({ f0: 0, amplitude: 0, jitter: 0, shimmer: 0 });
     const [probability, setProbability] = useState<number>(0);
     const [rawData, setRawData] = useState<Float32Array | null>(null);
@@ -76,7 +77,14 @@ export const useVoxPath = () => {
                 }
 
                 // Configure ONNX Runtime to load Wasm from root (public folder)
-                ort.env.wasm.wasmPaths = '/';
+                ort.env.wasm.wasmPaths = {
+                    'ort-wasm-simd-threaded.wasm': '/ort-wasm-simd-threaded.wasm',
+                    'ort-wasm-simd.wasm': '/ort-wasm-simd.wasm',
+                    'ort-wasm.wasm': '/ort-wasm.wasm',
+                    'ort-wasm-threaded.wasm': '/ort-wasm-threaded.wasm'
+                };
+                // Disable dynamic import of .mjs files which Vite hates
+                ort.env.wasm.numThreads = 1;
 
                 // Load ONNX Model
                 try {
@@ -102,9 +110,64 @@ export const useVoxPath = () => {
         };
     }, []);
 
+
+    const calibrate = useCallback(async () => {
+        if (!isReady || isRecording || isCalibrating) return;
+
+        try {
+            console.log("[CALIBRATE] Starting 1s calibration...");
+            setIsCalibrating(true);
+
+            const ctx = new AudioContext({ sampleRate: 44100 });
+            audioContextRef.current = ctx;
+            await ctx.audioWorklet.addModule('/audio-processor.js');
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const source = ctx.createMediaStreamSource(stream);
+            const worklet = new AudioWorkletNode(ctx, 'voxpath-processor');
+
+            let maxRms = 0;
+            const startTime = Date.now();
+
+            worklet.port.onmessage = (event) => {
+                const inputData: Float32Array = event.data;
+                // Calculate RMS
+                let sumSq = 0;
+                for (let i = 0; i < inputData.length; i++) {
+                    sumSq += inputData[i] * inputData[i];
+                }
+                const rms = Math.sqrt(sumSq / inputData.length);
+                if (rms > maxRms) maxRms = rms;
+
+                // Stop after 1 second
+                if (Date.now() - startTime > 1000) {
+                    worklet.disconnect();
+                    source.disconnect();
+                    stream.getTracks().forEach(t => t.stop());
+                    ctx.close();
+
+                    const db = 20 * Math.log10(maxRms + 1e-9);
+                    const threshold = db + 6; // +6dB safety margin
+                    console.log(`[CALIBRATE] Max RMS: ${maxRms.toFixed(5)}, Floor: ${db.toFixed(1)}dB, Threshold: ${threshold.toFixed(1)}dB`);
+
+                    if (wasmProcessorRef.current) {
+                        wasmProcessorRef.current.setNoiseThreshold(threshold);
+                    }
+                    setIsCalibrating(false);
+                }
+            };
+
+            source.connect(worklet);
+            worklet.connect(ctx.destination);
+
+        } catch (e) {
+            console.error("[CALIBRATE] Failed:", e);
+            setIsCalibrating(false);
+        }
+    }, [isReady, isRecording, isCalibrating]);
+
     const start = useCallback(async () => {
-        if (!isReady || isRecording) {
-            console.log("[START] Blocked: isReady=", isReady, "isRecording=", isRecording);
+        if (!isReady || isRecording || isCalibrating) {
+            console.log("[START] Blocked");
             return;
         }
 
@@ -198,5 +261,5 @@ export const useVoxPath = () => {
         setIsRecording(false);
     }, []);
 
-    return { isReady, isRecording, features, probability, rawData, start, stop };
+    return { isReady, isRecording, isCalibrating, features, probability, rawData, start, stop, calibrate };
 };
