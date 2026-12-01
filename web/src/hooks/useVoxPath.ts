@@ -1,46 +1,109 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import * as ort from 'onnxruntime-web';
 
+/**
+ * Voice measures from the C++ extractor (src/WasmBindings.cpp), computed over
+ * the last 2 s of audio. Perturbation values are fractions (0.01 == 1 %).
+ */
+export interface VoxPathFeatures {
+    updated: boolean;   // a 2 s window analysis finished on this chunk
+    levelDb: number;    // RMS level of the latest chunk
+    f0: number;         // pitch of the latest 40 ms frame (0 if unvoiced)
+    valid: boolean;     // enough sustained voicing in the window for the model
+    voicedSec: number;
+    numPeriods: number;
+    f0Mean: number;
+    jitter: number;     // MDVP:Jitter(%) (local)
+    jitterAbs: number;  // seconds
+    rap: number;
+    ppq5: number;
+    shimmer: number;    // MDVP:Shimmer (local)
+    shimmerDb: number;
+    apq3: number;
+    apq5: number;
+    apq11: number;
+    nhr: number;
+    hnr: number;        // dB
+    modelInput: number[];  // already in the model's feature order
+}
+
+interface WasmProcessor {
+    processPtr(ptr: number, length: number): VoxPathFeatures;
+    allocBuffer(size: number): number;
+    freeBuffer(ptr: number): void;
+    setNoiseThreshold(db: number): void;
+    reset(): void;
+    delete(): void;
+}
+
+interface VoxPathModule {
+    HEAPF32: Float32Array;
+    WasmProcessor: {
+        new (sampleRate: number): WasmProcessor;
+        featureNames(): string[];
+    };
+}
+
+type VoxPathModuleFactory = (options?: object) => Promise<VoxPathModule>;
+
 declare global {
     interface Window {
-        Module: any;
+        Module?: VoxPathModuleFactory | VoxPathModule;
     }
 }
 
-export interface VoxPathFeatures {
-    f0: number;
-    amplitude: number;
-    jitter: number;
-    shimmer: number;
-}
+const EMPTY_FEATURES: VoxPathFeatures = {
+    updated: false, levelDb: -120, f0: 0, valid: false, voicedSec: 0, numPeriods: 0, f0Mean: 0,
+    jitter: 0, jitterAbs: 0, rap: 0, ppq5: 0, shimmer: 0, shimmerDb: 0, apq3: 0, apq5: 0, apq11: 0,
+    nhr: 0, hnr: 0, modelInput: [],
+};
+
+// Browser voice processing (echo cancellation, noise suppression, AGC) rewrites
+// exactly the cycle-level detail jitter/shimmer/HNR measure, so turn it off.
+const RAW_AUDIO: MediaStreamConstraints = {
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+};
 
 export const useVoxPath = () => {
     const [isReady, setIsReady] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [isCalibrating, setIsCalibrating] = useState(false);
-    const [features, setFeatures] = useState<VoxPathFeatures>({ f0: 0, amplitude: 0, jitter: 0, shimmer: 0 });
-    const [probability, setProbability] = useState<number>(0);
+    const [features, setFeatures] = useState<VoxPathFeatures>(EMPTY_FEATURES);
+    const [probability, setProbability] = useState<number | null>(null);
     const [rawData, setRawData] = useState<Float32Array | null>(null);
+    const [error, setError] = useState<string | null>(null);
 
     const audioContextRef = useRef<AudioContext | null>(null);
-    const workletNodeRef = useRef<AudioWorkletNode | null>(null);
-    const wasmProcessorRef = useRef<any>(null);
+    const streamRef = useRef<MediaStream | null>(null);
+    const moduleRef = useRef<VoxPathModule | null>(null);
+    const processorRef = useRef<WasmProcessor | null>(null);
+    const bufferRef = useRef<{ ptr: number; length: number } | null>(null);
     const ortSessionRef = useRef<ort.InferenceSession | null>(null);
-    const moduleRef = useRef<any>(null); // Store module instance
+    const inferenceBusyRef = useRef(false);
+    const noiseThresholdRef = useRef<number | null>(null);
+
+    const releaseAudio = useCallback(() => {
+        streamRef.current?.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+        audioContextRef.current?.close();
+        audioContextRef.current = null;
+        if (processorRef.current) {
+            if (bufferRef.current) processorRef.current.freeBuffer(bufferRef.current.ptr);
+            processorRef.current.delete();
+        }
+        processorRef.current = null;
+        bufferRef.current = null;
+    }, []);
 
     // Initialize Wasm and Model
     useEffect(() => {
-        const waitForModule = (): Promise<any> => {
+        const waitForModule = (): Promise<VoxPathModuleFactory | VoxPathModule> => {
             return new Promise((resolve) => {
                 const check = () => {
-                    console.log("[INIT] Checking for window.Module...", typeof window.Module);
-                    if (typeof window.Module === 'function') {
-                        resolve(window.Module);
-                    } else if (window.Module && window.Module.WasmProcessor) {
-                        // Already instantiated
+                    if (window.Module) {
                         resolve(window.Module);
                     } else {
-                        setTimeout(check, 100); // Retry in 100ms
+                        setTimeout(check, 100); // voxpath.js not loaded yet
                     }
                 };
                 check();
@@ -49,79 +112,58 @@ export const useVoxPath = () => {
 
         const init = async () => {
             try {
-                console.log("[INIT] Starting initialization...");
+                const factoryOrModule = await waitForModule();
+                const moduleInstance = typeof factoryOrModule === 'function'
+                    ? await factoryOrModule()
+                    : factoryOrModule;
+                moduleRef.current = moduleInstance;
+                window.Module = moduleInstance;
+                console.log("[INIT] Extractor features:", moduleInstance.WasmProcessor.featureNames().join(', '));
 
-                // Wait for the voxpath.js script to set window.Module
-                const ModuleFactory = await waitForModule();
-                console.log("[INIT] Module factory found, type:", typeof ModuleFactory);
-
-                let moduleInstance;
-                if (typeof ModuleFactory === 'function') {
-                    console.log("[INIT] Calling Module() factory...");
-                    moduleInstance = await ModuleFactory();
-                } else {
-                    moduleInstance = ModuleFactory;
-                }
-
-                if (moduleInstance) {
-                    moduleRef.current = moduleInstance;
-                    window.Module = moduleInstance; // Keep global reference
-
-                    console.log("[INIT] Module HEAPF32 exists:", !!moduleInstance.HEAPF32);
-                    console.log("[INIT] WasmProcessor class exists:", !!moduleInstance.WasmProcessor);
-
-                    wasmProcessorRef.current = new moduleInstance.WasmProcessor(44100, 1024);
-                    console.log("[INIT] WasmProcessor instance created");
-                } else {
-                    console.error("[INIT] Module not found!");
-                }
-
-                // Configure ONNX Runtime to load Wasm from root (public folder)
-                ort.env.wasm.wasmPaths = {
-                    'ort-wasm-simd-threaded.wasm': '/ort-wasm-simd-threaded.wasm',
-                    'ort-wasm-simd.wasm': '/ort-wasm-simd.wasm',
-                    'ort-wasm.wasm': '/ort-wasm.wasm',
-                    'ort-wasm-threaded.wasm': '/ort-wasm-threaded.wasm'
-                };
-                // Disable dynamic import of .mjs files which Vite hates
+                // The default onnxruntime-web entry (ort.bundle.min.mjs) embeds its JS glue and resolves
+                // its .wasm relative to itself (Vite emits it as a build asset), so no wasmPaths override:
+                // pointing it at the copies in public/ fails to initialise with onnxruntime-web 1.23.
+                // Single-threaded: no worker .mjs to import.
                 ort.env.wasm.numThreads = 1;
 
-                // Load ONNX Model
-                try {
-                    ortSessionRef.current = await ort.InferenceSession.create('/voxpath_model.onnx');
-                    console.log("[INIT] ONNX Model Loaded");
-                } catch (e) {
-                    console.error("[INIT] ONNX load failed:", e);
-                }
-
+                ortSessionRef.current = await ort.InferenceSession.create('/voxpath_model.onnx');
+                console.log("[INIT] ONNX model loaded:", ortSessionRef.current.inputNames, "->",
+                    ortSessionRef.current.outputNames);
                 setIsReady(true);
-                console.log("[INIT] Ready!");
             } catch (e) {
                 console.error("[INIT] Failed:", e);
+                setError(`Failed to load the extractor or model: ${String(e)}`);
             }
         };
 
         init();
+        return releaseAudio;
+    }, [releaseAudio]);
 
-        return () => {
-            if (audioContextRef.current) {
-                audioContextRef.current.close();
-            }
-        };
+    const runModel = useCallback(async (input: number[]) => {
+        const session = ortSessionRef.current;
+        if (!session || inferenceBusyRef.current) return;
+        inferenceBusyRef.current = true;
+        try {
+            const tensor = new ort.Tensor('float32', Float32Array.from(input), [1, input.length]);
+            const results = await session.run({ [session.inputNames[0]]: tensor });
+            const probs = results[session.outputNames[0]].data as Float32Array;
+            setProbability(probs[1]); // [P(healthy), P(Parkinson's)]
+        } catch (e) {
+            console.error("[MODEL] Inference failed:", e);
+        } finally {
+            inferenceBusyRef.current = false;
+        }
     }, []);
-
 
     const calibrate = useCallback(async () => {
         if (!isReady || isRecording || isCalibrating) return;
 
         try {
-            console.log("[CALIBRATE] Starting 1s calibration...");
             setIsCalibrating(true);
-
             const ctx = new AudioContext({ sampleRate: 44100 });
-            audioContextRef.current = ctx;
             await ctx.audioWorklet.addModule('/audio-processor.js');
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const stream = await navigator.mediaDevices.getUserMedia(RAW_AUDIO);
             const source = ctx.createMediaStreamSource(stream);
             const worklet = new AudioWorkletNode(ctx, 'voxpath-processor');
 
@@ -130,15 +172,13 @@ export const useVoxPath = () => {
 
             worklet.port.onmessage = (event) => {
                 const inputData: Float32Array = event.data;
-                // Calculate RMS
                 let sumSq = 0;
                 for (let i = 0; i < inputData.length; i++) {
                     sumSq += inputData[i] * inputData[i];
                 }
-                const rms = Math.sqrt(sumSq / inputData.length);
-                if (rms > maxRms) maxRms = rms;
+                maxRms = Math.max(maxRms, Math.sqrt(sumSq / inputData.length));
 
-                // Stop after 1 second
+                // Stop after 1 second of room noise
                 if (Date.now() - startTime > 1000) {
                     worklet.disconnect();
                     source.disconnect();
@@ -146,19 +186,14 @@ export const useVoxPath = () => {
                     ctx.close();
 
                     const db = 20 * Math.log10(maxRms + 1e-9);
-                    const threshold = db + 6; // +6dB safety margin
-                    console.log(`[CALIBRATE] Max RMS: ${maxRms.toFixed(5)}, Floor: ${db.toFixed(1)}dB, Threshold: ${threshold.toFixed(1)}dB`);
-
-                    if (wasmProcessorRef.current) {
-                        wasmProcessorRef.current.setNoiseThreshold(threshold);
-                    }
+                    noiseThresholdRef.current = db + 6; // +6dB safety margin
+                    console.log(`[CALIBRATE] Floor: ${db.toFixed(1)} dB, gate: ${noiseThresholdRef.current.toFixed(1)} dB`);
                     setIsCalibrating(false);
                 }
             };
 
             source.connect(worklet);
             worklet.connect(ctx.destination);
-
         } catch (e) {
             console.error("[CALIBRATE] Failed:", e);
             setIsCalibrating(false);
@@ -166,75 +201,46 @@ export const useVoxPath = () => {
     }, [isReady, isRecording, isCalibrating]);
 
     const start = useCallback(async () => {
-        if (!isReady || isRecording || isCalibrating) {
-            console.log("[START] Blocked");
-            return;
-        }
+        const vox = moduleRef.current;
+        if (!isReady || isRecording || isCalibrating || !vox) return;
 
         try {
-            console.log("[START] Creating AudioContext...");
             const ctx = new AudioContext({ sampleRate: 44100 });
             audioContextRef.current = ctx;
-            console.log("[START] AudioContext state:", ctx.state);
-
-            console.log("[START] Loading AudioWorklet module...");
             await ctx.audioWorklet.addModule('/audio-processor.js');
-            console.log("[START] AudioWorklet loaded");
+            const stream = await navigator.mediaDevices.getUserMedia(RAW_AUDIO);
+            streamRef.current = stream;
 
-            console.log("[START] Requesting microphone...");
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            console.log("[START] Got stream, tracks:", stream.getAudioTracks().length);
+            // The extractor is built for the context's actual rate (browsers may ignore the request).
+            const processor = new vox.WasmProcessor(ctx.sampleRate);
+            if (noiseThresholdRef.current !== null) processor.setNoiseThreshold(noiseThresholdRef.current);
+            processorRef.current = processor;
+            setProbability(null);
+            setFeatures(EMPTY_FEATURES);
 
             const source = ctx.createMediaStreamSource(stream);
             const worklet = new AudioWorkletNode(ctx, 'voxpath-processor');
 
-            let messageCount = 0;
-            worklet.port.onmessage = async (event) => {
-                messageCount++;
+            worklet.port.onmessage = (event) => {
                 const inputData: Float32Array = event.data;
-
-                // Log first few messages to avoid spam
-                if (messageCount <= 5) {
-                    console.log(`[MSG ${messageCount}] Received chunk, length:`, inputData.length, "sample[0]:", inputData[0]);
-                }
-
-                // Update raw data for visualization (this should trigger waveform)
                 setRawData(new Float32Array(inputData));
 
-                // Skip Wasm if not ready
-                if (!wasmProcessorRef.current) {
-                    console.warn("[MSG] Wasm processor not ready");
-                    return;
-                }
-
+                const proc = processorRef.current;
+                if (!proc) return;
                 try {
-                    const ptr = wasmProcessorRef.current.allocBuffer(inputData.length);
-
-                    if (moduleRef.current?.HEAPF32) {
-                        moduleRef.current.HEAPF32.set(inputData, ptr >> 2);
-                    } else {
-                        console.error("[MSG] HEAPF32 not available!");
-                        wasmProcessorRef.current.freeBuffer(ptr);
-                        return;
+                    // One Wasm-heap buffer per session; JS writes each chunk into it.
+                    if (!bufferRef.current || bufferRef.current.length !== inputData.length) {
+                        if (bufferRef.current) proc.freeBuffer(bufferRef.current.ptr);
+                        bufferRef.current = { ptr: proc.allocBuffer(inputData.length), length: inputData.length };
                     }
+                    const { ptr } = bufferRef.current;
+                    vox.HEAPF32.set(inputData, ptr >> 2); // re-read HEAPF32: memory growth replaces the view
 
-                    const feats = wasmProcessorRef.current.processPtr(ptr, inputData.length);
-                    wasmProcessorRef.current.freeBuffer(ptr);
-
-                    if (messageCount <= 5) {
-                        console.log(`[MSG ${messageCount}] Features:`, feats);
-                    }
-
+                    const feats = proc.processPtr(ptr, inputData.length);
                     setFeatures(feats);
-
-                    // ONNX Inference (only if voice detected)
-                    if (feats.f0 > 0 && ortSessionRef.current) {
-                        const normPitch = feats.f0 / 300.0;
-                        const normAmp = feats.amplitude;
-                        const tensor = new ort.Tensor('float32', [normPitch, normAmp], [1, 2]);
-                        const results = await ortSessionRef.current.run({ input: tensor });
-                        const prob = results.output.data[1] as number;
-                        setProbability(prob);
+                    if (feats.updated) {
+                        if (feats.valid) runModel(feats.modelInput);
+                        else setProbability(null);
                     }
                 } catch (e) {
                     console.error("[MSG] Processing error:", e);
@@ -243,23 +249,18 @@ export const useVoxPath = () => {
 
             source.connect(worklet);
             worklet.connect(ctx.destination);
-            workletNodeRef.current = worklet;
-
             setIsRecording(true);
-            console.log("[START] Recording started!");
         } catch (e) {
             console.error("[START] Error:", e);
+            setError(`Could not start the microphone: ${String(e)}`);
+            releaseAudio();
         }
-    }, [isReady, isRecording]);
+    }, [isReady, isRecording, isCalibrating, runModel, releaseAudio]);
 
     const stop = useCallback(() => {
-        console.log("[STOP] Stopping...");
-        if (audioContextRef.current) {
-            audioContextRef.current.close();
-            audioContextRef.current = null;
-        }
+        releaseAudio();
         setIsRecording(false);
-    }, []);
+    }, [releaseAudio]);
 
-    return { isReady, isRecording, isCalibrating, features, probability, rawData, start, stop, calibrate };
+    return { isReady, isRecording, isCalibrating, features, probability, rawData, error, start, stop, calibrate };
 };
