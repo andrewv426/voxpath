@@ -1,3 +1,6 @@
+# Standalone WebAssembly-only build. The main CMakeLists.txt now builds both
+# targets (`emcmake cmake -S . -B build_wasm` takes its EMSCRIPTEN branch);
+# keep this source list in sync with VOXPATH_DSP_SOURCES there.
 cmake_minimum_required(VERSION 3.10)
 project(VoxPathWasm CXX)
 
@@ -9,11 +12,14 @@ include_directories(src)
 
 # Source files
 set(SOURCES
+    src/Autocorrelator.cpp
+    src/VoiceAnalyzer.cpp
     src/FeatureExtractor.cpp
     src/WasmBindings.cpp
 )
 
 add_executable(voxpath ${SOURCES})
+target_compile_options(voxpath PRIVATE -O3)
 
 # Emscripten specific flags
 # -lembind: Link Embind library
@@ -22,6 +28,7 @@ add_executable(voxpath ${SOURCES})
 # -s ALLOW_MEMORY_GROWTH=1: Allow heap to grow
 # -s EXPORTED_RUNTIME_METHODS=['_malloc','_free']: Allow JS to manage memory
 target_link_options(voxpath PRIVATE
+    "-O3"
     "-lembind"
     "-sWASM=1"
     "-sMODULARIZE=1"

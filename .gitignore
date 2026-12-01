@@ -1,5 +1,6 @@
 # Build Artifacts
 build/
+build_wasm/
 bin/
 out/
 *.o
@@ -13,6 +14,9 @@ out/
 VoxPath
 
 # Debugging & Data
+data/
+.venv/
+.cph/
 *.wav
 *.csv
 *.npy
