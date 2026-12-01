@@ -100,36 +100,62 @@ def logistic_pipeline(columns: list, C: float) -> Pipeline:
     ])
 
 
-def choose_C(X, y, groups, columns, seed) -> float:
-    """Pick C by subject-grouped inner CV on the training subjects only.
+def other_families(columns: list) -> dict:
+    """Untuned alternatives considered alongside logistic regression."""
+    log_scale = lambda est: Pipeline([("log", ClipLog(log_mask(columns))), ("scale", StandardScaler()), ("clf", est)])
+    return {
+        "random_forest": lambda: RandomForestClassifier(n_estimators=300, min_samples_leaf=2,
+                                                        class_weight="balanced", random_state=0),
+        "gradient_boosting": lambda: GradientBoostingClassifier(random_state=0),
+        "mlp_8_hidden": lambda: log_scale(MLPClassifier(hidden_layer_sizes=(8,), alpha=1.0, max_iter=5000,
+                                                        random_state=0)),
+    }
 
-    The criterion is class-balanced log-loss rather than AUC: AUC ignores the
-    probability scale, so it cannot tell strong regularisation (every output
-    near 0.5) from a model whose displayed probabilities mean something.
-    """
+
+def inner_splits(X, y, groups, seed):
     inner = StratifiedGroupKFold(INNER_FOLDS, shuffle=True, random_state=seed)
-    splits = [(tr, te) for tr, te in inner.split(X, y, groups) if len(np.unique(y[te])) == 2]
-    best_c, best_loss = C_GRID[0], np.inf
-    for C in C_GRID:
-        losses = []
-        for tr, te in splits:
-            model = logistic_pipeline(columns, C).fit(X[tr], y[tr])
-            weights = compute_sample_weight("balanced", y[te])
-            losses.append(log_loss(y[te], model.predict_proba(X[te])[:, 1], sample_weight=weights, labels=[0, 1]))
-        if losses and np.mean(losses) < best_loss:
-            best_c, best_loss = C, float(np.mean(losses))
-    return best_c
+    return [(tr, te) for tr, te in inner.split(X, y, groups) if len(np.unique(y[te])) == 2]
 
 
-class NestedLogistic:
-    """Logistic regression whose C is tuned by inner grouped CV inside each training fold."""
+def inner_loss(make_model, X, y, splits) -> float:
+    """Mean class-balanced log-loss over inner folds.
 
-    def __init__(self, columns, seed=0):
-        self.columns, self.seed = columns, seed
+    Log-loss rather than AUC: AUC ignores the probability scale, so it cannot tell
+    strong regularisation (every output near 0.5) from a model whose displayed
+    probabilities mean something.
+    """
+    losses = []
+    for tr, te in splits:
+        p = make_model().fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]
+        losses.append(log_loss(y[te], p, sample_weight=compute_sample_weight("balanced", y[te]), labels=[0, 1]))
+    return float(np.mean(losses)) if losses else np.inf
+
+
+class NestedSelection:
+    """Choose the model family, and C for logistic regression, by inner subject-grouped CV
+    on the training subjects only, then refit the winner on all of them.
+
+    Running this inside every outer fold makes the outer score an estimate for the whole
+    procedure, model choice included, rather than for a family picked after the fact.
+    """
+
+    def __init__(self, columns, seed=0, families=True):
+        self.columns, self.seed, self.families = columns, seed, families
 
     def fit(self, X, y, groups):
-        self.C_ = choose_C(X, y, groups, self.columns, self.seed)
-        self.model_ = logistic_pipeline(self.columns, self.C_).fit(X, y)
+        splits = inner_splits(X, y, groups, self.seed)
+        c_losses = {C: inner_loss(lambda C=C: logistic_pipeline(self.columns, C), X, y, splits) for C in C_GRID}
+        self.C_ = min(c_losses, key=c_losses.get)
+        losses = {"logistic_regression": c_losses[self.C_]}
+        makers = {"logistic_regression": lambda: logistic_pipeline(self.columns, self.C_)}
+        if self.families:
+            makers.update(other_families(self.columns))
+            for name in makers:
+                if name != "logistic_regression":
+                    losses[name] = inner_loss(makers[name], X, y, splits)
+        self.family_ = min(losses, key=losses.get)
+        self.inner_losses_ = losses
+        self.model_ = makers[self.family_]().fit(X, y)
         return self
 
     def predict_proba(self, X):
@@ -177,7 +203,7 @@ def grouped_cv(make_model, X, y, groups, subjects, repeats=REPEATS, grouped=True
     out-of-fold metrics at recording and subject level (subject score =
     mean probability over that subject's recordings).
     """
-    fold_rows, pooled_rows, subject_rows, chosen_c = [], [], [], []
+    fold_rows, pooled_rows, subject_rows, chosen_c, chosen_family = [], [], [], [], []
     for seed in range(repeats):
         if grouped:
             splits = StratifiedGroupKFold(OUTER_FOLDS, shuffle=True, random_state=seed).split(X, y, groups)
@@ -188,8 +214,10 @@ def grouped_cv(make_model, X, y, groups, subjects, repeats=REPEATS, grouped=True
             model = make_model(seed).fit(X[tr], y[tr], groups[tr])
             oof[te] = model.predict_proba(X[te])[:, 1]
             fold_rows.append(binary_metrics(y[te], oof[te]))
-            if hasattr(model, "C_"):
+            if getattr(model, "family_", "logistic_regression") == "logistic_regression" and hasattr(model, "C_"):
                 chosen_c.append(model.C_)
+            if hasattr(model, "family_"):
+                chosen_family.append(model.family_)
         pooled_rows.append(binary_metrics(y, oof))
         subj = pd.DataFrame({"s": subjects, "y": y, "p": oof}).groupby("s").agg(y=("y", "first"), p=("p", "mean"))
         subject_rows.append(binary_metrics(subj["y"].to_numpy(), subj["p"].to_numpy()))
@@ -201,6 +229,9 @@ def grouped_cv(make_model, X, y, groups, subjects, repeats=REPEATS, grouped=True
     if chosen_c:
         values, counts = np.unique(chosen_c, return_counts=True)
         result["chosen_C_counts"] = {str(v): int(c) for v, c in zip(values, counts)}
+    if chosen_family:
+        values, counts = np.unique(chosen_family, return_counts=True)
+        result["chosen_family_counts"] = {str(v): int(c) for v, c in zip(values, counts)}
     return result
 
 
@@ -208,7 +239,7 @@ def leave_one_subject_out(X, y, groups, columns):
     oof = np.zeros(len(y))
     for subject in np.unique(groups):
         te = groups == subject
-        model = NestedLogistic(columns).fit(X[~te], y[~te], groups[~te])
+        model = NestedSelection(columns).fit(X[~te], y[~te], groups[~te])
         oof[te] = model.predict_proba(X[te])[:, 1]
     subj = pd.DataFrame({"s": groups, "y": y, "p": oof}).groupby("s").agg(y=("y", "first"), p=("p", "mean"))
     round4 = lambda d: {k: round(float(v), 4) for k, v in d.items()}
@@ -294,36 +325,35 @@ def main() -> int:
           f"({int(n_subjects.sum())} PD, {int((n_subjects == 0).sum())} healthy)")
     print("features:", ", ".join(features))
 
-    print("\nnested grouped CV (logistic regression) ...")
-    headline = grouped_cv(lambda seed: NestedLogistic(features, seed), X, y, groups, groups)
+    print("\nnested grouped CV (model family and C chosen inside each training fold) ...")
+    headline = grouped_cv(lambda seed: NestedSelection(features, seed), X, y, groups, groups)
+    print("leave-one-subject-out ...")
     loso = leave_one_subject_out(X, y, groups, features)
     baseline = majority_baseline(y, groups)
 
-    log_scale = lambda est: Pipeline([("log", ClipLog(log_mask(features))),
-                                      ("scale", StandardScaler()), ("clf", est)])
-    candidates = {
-        "random_forest": fixed(RandomForestClassifier(n_estimators=300, min_samples_leaf=2,
-                                                      class_weight="balanced", random_state=0)),
-        "gradient_boosting": fixed(GradientBoostingClassifier(random_state=0)),
-        "mlp_8_hidden": fixed(log_scale(MLPClassifier(hidden_layer_sizes=(8,), alpha=1.0, max_iter=5000,
-                                                      random_state=0))),
-    }
-    comparison = {"logistic_regression (deployed)": headline["per_fold"]}
-    for name, model in candidates.items():
-        print(f"comparison: {name} ...")
-        comparison[name] = grouped_cv(lambda seed, m=model: m, X, y, groups, groups)["per_fold"]
+    print("per-family outer CV (descriptive only; not used to choose) ...")
+    logistic_only = grouped_cv(lambda seed: NestedSelection(features, seed, families=False), X, y, groups, groups)
+    comparison = {"logistic_regression (C tuned in inner CV)": logistic_only["per_fold"]}
+    for name, make in other_families(features).items():
+        comparison[name] = grouped_cv(lambda seed, make=make: fixed(make()), X, y, groups, groups)["per_fold"]
 
     all_cols = [c for c in df.columns if c not in ("name", "status", "subject")]
     X_all = df[all_cols].to_numpy(dtype=np.float64)
     print("reference: all 22 dataset features ...")
     nonlinear = {"RPDE", "DFA", "spread1", "spread2", "D2", "PPE"}
     all_mask_cols = [c if c not in nonlinear else "HNR" for c in all_cols]  # leave signed/bounded measures linear
-    all_features_ref = grouped_cv(lambda seed: NestedLogistic(all_mask_cols, seed), X_all, y, groups, groups)
+    all_features_ref = grouped_cv(lambda seed: NestedSelection(all_mask_cols, seed, families=False),
+                                  X_all, y, groups, groups)
     print("contrast: row-level (subject-leaking) CV ...")
-    leaky = grouped_cv(lambda seed: NestedLogistic(features, seed), X, y, groups, groups, grouped=False)
+    leaky = grouped_cv(lambda seed: NestedSelection(features, seed, families=False), X, y, groups, groups,
+                       grouped=False)
 
-    final_c = choose_C(X, y, groups, features, seed=0)
-    final = logistic_pipeline(features, final_c).fit(X, y)
+    # The deployed model comes from the same selection procedure, run on every subject.
+    selection = NestedSelection(features, seed=0).fit(X, y, groups)
+    if selection.family_ != "logistic_regression":
+        sys.exit(f"selection on all subjects chose {selection.family_}; only logistic regression exports to ONNX")
+    final_c = selection.C_
+    final = selection.model_
 
     metadata = {
         "feature_names": ",".join(features),
@@ -365,16 +395,18 @@ def main() -> int:
             "decision_threshold": THRESHOLD,
         },
         "evaluation": {
-            "protocol": (f"{REPEATS} x repeated stratified subject-grouped {OUTER_FOLDS}-fold CV; C tuned by an inner "
-                         f"grouped {INNER_FOLDS}-fold CV (class-balanced log-loss) inside each training fold "
-                         "(nested). No subject appears in "
-                         "both train and test. per_fold = mean +- std over all test folds; pooled_out_of_fold and "
-                         "subject_level = mean +- std over repeats."),
-            "logistic_regression": headline,
+            "protocol": (f"{REPEATS} x repeated stratified subject-grouped {OUTER_FOLDS}-fold CV. Inside each "
+                         f"training fold, an inner grouped {INNER_FOLDS}-fold CV (class-balanced log-loss) picks the "
+                         "model family (logistic regression, random forest, gradient boosting, MLP) and C for "
+                         "logistic regression, and the winner is refit on that fold; the outer test subjects are "
+                         "never used to choose. No subject appears in both train and test. per_fold = mean +- std "
+                         "over all test folds; pooled_out_of_fold and subject_level = mean +- std over repeats."),
+            "nested_selection": headline,
+            "final_selection_inner_losses": {k: round(v, 4) for k, v in selection.inner_losses_.items()},
             "leave_one_subject_out": loso,
             "majority_class_baseline_per_fold": baseline,
         },
-        "comparison_per_fold": comparison,
+        "comparison_per_fold_descriptive_only": comparison,
         "reference_not_deployable": {
             "all_22_dataset_features_logistic_regression": all_features_ref["per_fold"],
             "row_level_cv_LEAKS_SUBJECTS_do_not_cite": leaky["per_fold"],
@@ -400,12 +432,11 @@ def main() -> int:
                 f"sens {f('sensitivity')}  spec {f('specificity')}")
 
     print("\n=== subject-grouped CV (recording level, per fold) ===")
-    print(line("logistic regression (nested)", headline["per_fold"]))
+    print(line("nested selection (headline)", headline["per_fold"]))
+    print("families chosen in outer folds:", headline.get("chosen_family_counts"))
     print(line("majority-class baseline", baseline))
     for name, m in comparison.items():
-        if name.startswith("logistic"):
-            continue
-        print(line(name, m))
+        print(line(name[:34], m))
     print(line("ref: all 22 features (not live)", all_features_ref["per_fold"]))
     print(line("contrast: row-level CV (LEAKY)", leaky["per_fold"]))
     print(line("subject-level (pooled per repeat)", headline["subject_level"]))

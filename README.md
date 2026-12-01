@@ -55,7 +55,7 @@ The model requires at least 1 s of voicing and 50 periods in the rolling window,
 
 ## Results (subject-grouped cross-validation)
 
-The main evaluation uses 20 repeats of stratified, subject-grouped five-fold cross-validation. An inner grouped split tunes C within each training fold. Scores use a 0.5 threshold. AUC, balanced accuracy, and specificity are summarised over 92 of the 100 folds with both classes. See [`results/metrics.json`](results/metrics.json).
+The main evaluation uses 20 repeats of stratified, subject-grouped five-fold cross-validation. Inside each training fold, an inner grouped split chooses the model family (logistic regression, random forest, gradient boosting, or an eight-unit MLP) and C, and the winner is refit on that fold. Test subjects are never used to choose, so the score covers the whole procedure, model choice included. Logistic regression won in all 100 outer folds. Scores use a 0.5 threshold. AUC, balanced accuracy, and specificity are summarised over 92 of the 100 folds with both classes. See [`results/metrics.json`](results/metrics.json).
 
 | Recording level, per fold | Accuracy | Balanced acc. | ROC AUC | Sensitivity | Specificity |
 | --- | --- | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Other views of the same model:
 
 The model trades raw accuracy for higher balanced accuracy. Test folds have at most two healthy subjects, so specificity varies widely.
 
-The same folds were used to compare model families. Random forest, gradient boosting, and the eight-unit MLP reached mean AUCs of 0.669, 0.597, and 0.706 respectively, with specificity around 0.2.
+For reference only (not used to choose), each family scored on its own in the outer folds: random forest, gradient boosting, and the MLP reached mean AUCs of 0.669, 0.597, and 0.706, with specificity around 0.2.
 
 | | ROC AUC | Balanced acc. |
 | --- | --- | --- |
@@ -81,15 +81,29 @@ The same folds were used to compare model families. Random forest, gradient boos
 
 ### Extractor parity with Praat
 
-`scripts/check_extractor_parity.py` synthesises 36 sustained vowels (F0 110/210 Hz × jitter × shimmer × noise), analyses each with the C++ extractor and with Praat 6.1.38's voice report (via parselmouth), and writes `results/extractor_parity.json`:
+`scripts/check_extractor_parity.py` synthesises sustained vowels, analyses each with the C++ extractor and with Praat 6.1.38's voice report (via parselmouth), and writes `results/extractor_parity.json`. Pulse tracking, period filtering, and the amplitude tier follow Praat's `Sound_Pitch_to_PointProcess_cc`, `PointProcess_isPeriod`, and `AmplitudeTier_getShimmer_*`.
+
+**Regular voices**: 36 vowels, F0 110/210 Hz × Gaussian jitter × shimmer × noise.
 
 | Feature | Median error | Max error |
 | --- | --- | --- |
-| Jitter local / RAP / PPQ5 | 0.12% / 0.15% / 0.18% | 0.60% / 0.66% / 0.82% |
-| Shimmer local / dB | 0.13% / 0.16% | 0.86% / 0.82% |
-| APQ3 / APQ5 / APQ11 | 0.13% / 0.08% / 0.08% | 0.61% / 0.51% / 0.43% |
+| Jitter local / RAP / PPQ5 | 0.04% / 0.08% / 0.05% | 0.30% / 0.61% / 0.41% |
+| Shimmer local / dB | 0.01% / 0.04% | 0.04% / 0.21% |
+| APQ3 / APQ5 / APQ11 | 0.01% / 0.01% / 0.01% | 0.03% / 0.03% / 0.04% |
 | NHR | 0.05% | 0.23% |
 | HNR | 0.005 dB | 0.02 dB |
+
+**Irregular voices**: 16 vowels with occasional 1.45× cycles and/or a 200 ms voice break.
+
+| Feature | Median error | Max error |
+| --- | --- | --- |
+| Jitter local / RAP / PPQ5 | 0.05% / 0.11% / 0.08% | 1.86% / 1.24% / 2.15% |
+| Shimmer local / dB | 0.05% / 0.16% | 2.38% / 3.58% |
+| APQ3 / APQ5 / APQ11 | 0.03% / 0.12% / 0.06% | 4.04% / 9.47% / 15.76% |
+| NHR | 0.21% | 22.12% |
+| HNR | 0.005 dB | 0.15 dB |
+
+The largest irregular-voice errors come from noiseless voice breaks. There the pitch tracker voices a few frames at the edges of the digital-silence gap that Praat leaves unvoiced, which shifts mean F0 and NHR and adds or drops a few pulses. With background noise added, the voice-break cases agree within 0.25%, except APQ5/APQ11 in one case (1.3% / 4.7%).
 
 On synthetic vowels with independent per-cycle jitter, both extractors report about 0.47× the source jitter because the centred correlation window blends adjacent periods.
 
