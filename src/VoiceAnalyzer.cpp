@@ -51,9 +51,7 @@ VoiceAnalyzer::VoiceAnalyzer(double sampleRate, const VoiceAnalysisConfig& confi
     correlation_.resize(static_cast<std::size_t>(maxLag_) + 8);
 }
 
-// ---------------------------------------------------------------------------
-// 1. Pitch candidates per frame (Boersma 1993, as in Praat's "To Pitch (ac)")
-// ---------------------------------------------------------------------------
+// Pitch candidates per frame (Boersma 1993).
 void VoiceAnalyzer::frameCandidates(const float* buf, double globalPeak, Frame& frame) {
     const VoiceAnalysisConfig& cfg = config_;
     const int n = frameLength_;
@@ -180,10 +178,6 @@ double VoiceAnalyzer::periodAt(double position) const {
     return 0.0;
 }
 
-// ---------------------------------------------------------------------------
-// 2. Glottal pulses (Praat's "To PointProcess (periodic, cc)")
-// ---------------------------------------------------------------------------
-
 // Normalised cross-correlation of the one-period window around t1 with windows
 // whose centre lies in [tmin2, tmax2]. Returns the peak correlation (or -1 if
 // the search runs off the buffer) and the best-matching centre in *tout.
@@ -305,9 +299,6 @@ void VoiceAnalyzer::trackPulses(const float* buf, std::size_t n, double tleft, d
     }
 }
 
-// ---------------------------------------------------------------------------
-// 3. Jitter and shimmer (Praat's PointProcess / AmplitudeTier formulas)
-// ---------------------------------------------------------------------------
 double VoiceAnalyzer::hannWindowedRms(const float* buf, std::size_t n, double t, double left, double right) const {
     const long j0 = std::max(0L, static_cast<long>(std::ceil(t - left)));
     const long j1 = std::min(static_cast<long>(n) - 1, static_cast<long>(std::floor(t + right)));
@@ -388,13 +379,12 @@ void VoiceAnalyzer::computePerturbation(const float* buf, std::size_t n, VoiceFe
     int ampN = 0;
     for (std::size_t i = 1; i + 1 < count; ++i) {
         const double p1 = period(i), p2 = period(i + 1);
-        if (ok(p1) && ok(p2) && withinFactor(p1, p2, maxPF)) {
-            const double a = hannWindowedRms(buf, n, pulses_[i], 0.2 * p1, 0.2 * p2);
-            if (a > 0.0) {
-                amplitudes_[i] = a;
-                ampSum += a;
-                ++ampN;
-            }
+        if (!ok(p1) || !ok(p2) || !withinFactor(p1, p2, maxPF)) continue;
+        const double a = hannWindowedRms(buf, n, pulses_[i], 0.2 * p1, 0.2 * p2);
+        if (a > 0.0) {
+            amplitudes_[i] = a;
+            ampSum += a;
+            ++ampN;
         }
     }
 
@@ -447,7 +437,6 @@ void VoiceAnalyzer::computePerturbation(const float* buf, std::size_t n, VoiceFe
     out.valid = true;  // provisional; analyze() applies the duration requirements
 }
 
-// ---------------------------------------------------------------------------
 VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
     VoiceFeatures out;
     frames_.clear();
@@ -468,7 +457,6 @@ VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
     }
     const float* buf = buffer_.data();
 
-    // 1. Pitch contour
     const std::size_t halfFrame = static_cast<std::size_t>(frameLength_ / 2);
     for (std::size_t c = halfFrame; c - halfFrame + frameLength_ <= n; c += hop_) {
         frames_.emplace_back();
@@ -476,7 +464,6 @@ VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
         f.center = c;
         frameCandidates(buf + (c - halfFrame), globalPeak, f);
     }
-    if (frames_.empty()) return out;
     choosePitchPath();
 
     // Harmonicity and F0 over voiced frames (Praat's voice report averages the
@@ -497,7 +484,6 @@ VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
     out.hnrDb = hnrSum / voicedFrames;
     out.nhr = nhrSum / voicedFrames;
 
-    // 2. Glottal pulses within each voiced stretch
     const std::size_t numFrames = frames_.size();
     const double halfHop = 0.5 * hop_;
     for (std::size_t i = 0; i < numFrames;) {
@@ -513,7 +499,6 @@ VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
         i = j + 1;
     }
 
-    // 3. Jitter and shimmer
     computePerturbation(buf, n, out);
     out.valid = out.valid && out.voicedSec >= config_.minVoicedSec && out.numPeriods >= config_.minPeriods;
     return out;

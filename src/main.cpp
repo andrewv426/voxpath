@@ -3,7 +3,7 @@
 #include "FeatureExtractor.h"
 #include "InferenceEngine.h"
 #include <iostream>
-#include <vector>
+#include <array>
 #include <thread>
 #include <atomic>
 #include <chrono>
@@ -17,37 +17,37 @@
 namespace {
 
 constexpr double SAMPLE_RATE = 44100.0;
-constexpr int CHUNK_SIZE = 1024;
+constexpr std::size_t CHUNK_SIZE = 1024;
 
-void processingLoop(VoxPath::RingBuffer<float>& buffer, VoxPath::InferenceEngine& inference,
-                    std::atomic<bool>& running) {
-    // All analysis happens here, never in the PortAudio callback.
-    VoxPath::FeatureExtractor extractor(SAMPLE_RATE);
-    std::vector<float> chunk(CHUNK_SIZE);
+void processingLoop(VoxPath::RingBuffer<float>& buffer, VoxPath::FeatureExtractor& extractor,
+                    VoxPath::InferenceEngine& inference, std::atomic<bool>& running) {
+    std::array<float, CHUNK_SIZE> chunk;
 
     std::cout << "  -> Processing Thread Started (chunk " << CHUNK_SIZE << ", 2 s analysis window)" << std::endl;
 
     while (running) {
-        if (buffer.getReadAvailable() < static_cast<size_t>(CHUNK_SIZE)) {
+        if (buffer.getReadAvailable() < CHUNK_SIZE) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
         buffer.read(chunk.data(), CHUNK_SIZE);
-        const auto features = extractor.analyze(chunk);
+        const auto features = extractor.analyze(chunk.data(), chunk.size());
         if (!features.updated) continue;
 
         const auto& v = features.voice;
-        if (v.valid) {
-            const float prob = inference.predict(VoxPath::toModelInput(v));
-            std::cout << "\r[VOICE] F0 " << std::fixed << std::setprecision(1) << v.f0MeanHz << " Hz"
-                      << " | Jitter " << std::setprecision(2) << v.jitterLocal * 100.0 << "%"
-                      << " | Shimmer " << v.shimmerLocal * 100.0 << "%"
-                      << " | HNR " << std::setprecision(1) << v.hnrDb << " dB"
-                      << " | P(PD-like) " << std::setprecision(2) << prob << "   " << std::flush;
-        } else {
+        if (!v.valid) {
             std::cout << "\r[....] Sustain an 'ahh' (" << std::fixed << std::setprecision(1) << v.voicedSec
                       << " s voiced in window, need 1.0 s)                                 " << std::flush;
+            continue;
         }
+
+        const float prob = inference.predict(VoxPath::toModelInput(v));
+        if (prob < 0.0f) continue;
+        std::cout << "\r[VOICE] F0 " << std::fixed << std::setprecision(1) << v.f0MeanHz << " Hz"
+                  << " | Jitter " << std::setprecision(2) << v.jitterLocal * 100.0 << "%"
+                  << " | Shimmer " << v.shimmerLocal * 100.0 << "%"
+                  << " | HNR " << std::setprecision(1) << v.hnrDb << " dB"
+                  << " | P(PD-like) " << std::setprecision(2) << prob << "   " << std::flush;
     }
 }
 
@@ -65,13 +65,15 @@ int main(int argc, char** argv) {
     try {
         VoxPath::InferenceEngine inference(modelPath);
         std::cout << "Model loaded: " << modelPath << std::endl;
+        VoxPath::FeatureExtractor extractor(SAMPLE_RATE);
 
         VoxPath::AudioCapture capture(ringBuffer, SAMPLE_RATE, 256);
         capture.start();
         std::cout << "Audio capture started." << std::endl;
 
         std::atomic<bool> running(true);
-        std::thread processor(processingLoop, std::ref(ringBuffer), std::ref(inference), std::ref(running));
+        std::thread processor(processingLoop, std::ref(ringBuffer), std::ref(extractor), std::ref(inference),
+                              std::ref(running));
 
         // Run until user presses Enter
         std::cout << "Press [ENTER] to stop..." << std::endl;

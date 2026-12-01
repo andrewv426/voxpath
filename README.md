@@ -1,22 +1,18 @@
 # VoxPath
 
-VoxPath is a real-time audio processing engine I built to explore the intersections of low-level systems engineering, digital signal processing (DSP), and machine learning. The project has evolved from a C++ CLI tool into a modern web application using WebAssembly and React.
-
-It is a **screening research demo**: it measures classic voice-perturbation biomarkers (jitter, shimmer, harmonics-to-noise ratio) from a sustained "ahh" and runs a small classifier trained on the UCI Parkinson's voice dataset. **It is not a diagnostic or medical device**, and its score is not a diagnosis (see [Limitations](#limitations)).
+VoxPath measures jitter, shimmer, and harmonics-to-noise ratio from a sustained “ahh.” A classifier trained on the UCI Parkinsons voice dataset produces a research score. See [Limitations](#limitations) for how to interpret it.
 
 ## Project Overview
 
-This engine captures audio from a microphone, measures cycle-to-cycle voice perturbation over a rolling 2-second window, and feeds those measures to a machine learning model. The same C++ extractor runs natively (PortAudio + ONNX Runtime) and in the browser (Emscripten WebAssembly + ONNX Runtime Web). My primary focus was solving systems challenges like lock-free concurrency, real-time safety, and cross-platform porting via WebAssembly, and making sure the live features are computed exactly the way the training data was.
+The C++ extractor analyses a rolling two-second microphone window. The CLI uses PortAudio and ONNX Runtime. The React app runs the same extractor through Emscripten and serves the same model through ONNX Runtime Web.
 
 ## Technical Highlights
 
 The project implementation covers several core concepts:
 
-*   **WebAssembly Migration**: Ported the core C++ signal processing logic to the browser using Emscripten. I implemented a custom, lightweight in-place FFT to replace heavy native dependencies, significantly reducing the Wasm binary size (FFTW3 is still used natively; both builds share the same extractor code).
-*   **Lock-Free Concurrency**: Used a Single-Producer Single-Consumer (SPSC) ring buffer with C++17 atomic memory ordering (acquire/release) in the native version to prevent audio "glitches" without using mutexes. The PortAudio callback only copies samples into the ring; all analysis runs on the processing thread.
-*   **Praat-equivalent voice analysis**: Autocorrelation pitch tracking with a Viterbi path, glottal-pulse detection by cycle-to-cycle cross-correlation, and Praat's jitter/shimmer/HNR formulas. On synthetic vowels the C++ output matches Praat's voice report to within 1% on every model feature (`results/extractor_parity.json`).
-*   **React + Vite Integration**: Built a modern frontend that leverages a custom React hook (`useVoxPath`) to manage the lifecycle of the Wasm module and Audio Worklet threads.
-*   **Real-Time Inference**: ONNX Runtime (C++) and ONNX Runtime Web run the same exported model; the native and browser builds agree to within 1e-6 on the output probability.
+*   Native autocorrelation uses FFTW. The Wasm build uses an in-place FFT.
+*   The PortAudio callback copies samples into a lock-free single-producer, single-consumer ring buffer. Analysis runs on a separate thread.
+*   The browser's AudioWorklet sends sample chunks to `useVoxPath` for analysis.
 
 ## Dataset and model
 
@@ -28,9 +24,9 @@ The project implementation covers several core concepts:
 >
 > Little MA, McSharry PE, Hunter EJ, Ramig LO. *Suitability of dysphonia measurements for telemonitoring of Parkinson's disease.* IEEE Transactions on Biomedical Engineering 56(4):1015–1022 (2009).
 
-**Why this dataset and not "Parkinson Speech Dataset with Multiple Types of Sound Recordings" (Sakar et al. 2013):** every recording in the Little et al. set is a sustained vowel, which is exactly what the live demo asks the user to produce, and its MDVP-named columns are per-cycle measures that can be computed from a live microphone. The dataset follows Praat's voice-report definitions exactly (`Jitter:DDP` = 3 × `MDVP:RAP` and `Shimmer:DDA` = 3 × `Shimmer:APQ3` in every row), so the extractor can be validated against Praat itself. Most of the Sakar recordings are words, numbers and short sentences, where cycle-level perturbation measures mean something different.
+The sustained vowels match the demo's recording task. The extractor implements Praat-style versions of ten published measures. The synthetic parity check uses Praat output as its reference.
 
-### Features (computed live, same definitions as the dataset)
+### Live features
 
 The model uses only the 10 features the C++/Wasm extractor computes from live audio. The list lives in `src/ModelFeatures.h`; the training script parses it from there, and the exported model stores it in its metadata, which the C++ engine checks at load time.
 
@@ -44,22 +40,22 @@ The model uses only the 10 features the C++/Wasm extractor computes from live au
 | `Shimmer:APQ3`, `Shimmer:APQ5`, `MDVP:APQ` | amplitude perturbation quotients | 3-, 5- and 11-point amplitude averages |
 | `NHR`, `HNR` | noise-to-harmonics, harmonics-to-noise | mean of (1 − r)/r and 10 log<sub>10</sub>(r/(1 − r)) over voiced frames |
 
-Pipeline (`src/VoiceAnalyzer.cpp`, all following Praat):
+The extractor in `src/VoiceAnalyzer.cpp` processes each window in five steps.
 1. **Pitch**: 40 ms Hann-windowed frames every 10 ms; autocorrelation via FFT (Wiener–Khinchin), divided by the window's own autocorrelation (Boersma 1993); up to 4 candidates per frame plus an unvoiced candidate; Viterbi path with octave-jump and voiced/unvoiced costs. Range 75–600 Hz.
 2. **Harmonicity**: r is the normalised autocorrelation of each voiced frame's chosen candidate (what Praat's voice report averages).
 3. **Glottal pulses**: seeded at the waveform extremum in the middle of each voiced stretch, then followed backward and forward by normalised cross-correlation between adjacent one-period windows (search 0.8–1.25 periods, parabolic sub-sample refinement), as in Praat's "To PointProcess (periodic, cc)".
 4. **Amplitudes**: Hann-windowed RMS over ±0.2 of the adjacent periods around each pulse.
 5. **Filters**: periods outside 0.1–20 ms, consecutive period ratios above 1.3 and amplitude ratios above 1.6 are excluded, as in Praat.
 
-Features are reported once the last 2 s contain at least 1 s of voicing and 50 periods. F0 is shown in the UI but not given to the model: in this dataset 5 of the 8 healthy speakers have high (likely female) voices, so F0 and absolute jitter would mostly teach the model sex rather than Parkinson's. The nonlinear measures (RPDE, DFA, D2, spread1/2, PPE) are not computed live and are not used.
+The model requires at least 1 s of voicing and 50 periods in the rolling window, plus enough usable cycles to compute all ten inputs. F0 is displayed separately. The model excludes F0 and absolute jitter to limit speaker confounding.
 
 ### Model
 
-Logistic regression (L2, class-balanced) in `scripts/train_model.py`. Each feature is clamped to its training range and the ratio features are log-transformed and standardised, all inside the ONNX graph, so the C++ and JS callers pass raw measures. The graph uses only standard ONNX ops (opset 13, IR 8): input `features` float32 [N, 10], output `probabilities` [N, 2] = [P(healthy), P(Parkinson's)]. The export is checked with `onnx.checker` and against scikit-learn on held-out subjects (max difference 1e-7).
+`scripts/train_model.py` fits L2-regularised, class-balanced logistic regression. The ONNX graph clamps raw inputs to their training ranges, logs ratio features, and standardises all features. Its `features` input is float32 [N, 10]. Its `probabilities` output is [N, 2] in class order [healthy, Parkinson's]. The script checks the export with `onnx.checker` and compares its predictions with scikit-learn.
 
 ## Results (subject-grouped cross-validation)
 
-A recording-level random split puts the same person in train and test and inflates accuracy, so every number below keeps each subject entirely in train or test. Protocol: 20× repeated stratified subject-grouped 5-fold CV; the regularisation strength C is tuned by an inner grouped CV inside each training fold (nested). Values are mean ± std over test folds (AUC, balanced accuracy and specificity over the 92 of 100 folds that contain a healthy subject). Threshold 0.5. Full output: [`results/metrics.json`](results/metrics.json).
+The main evaluation uses 20 repeats of stratified, subject-grouped five-fold cross-validation. An inner grouped split tunes C within each training fold. Scores use a 0.5 threshold. AUC, balanced accuracy, and specificity are summarised over 92 of the 100 folds with both classes. See [`results/metrics.json`](results/metrics.json).
 
 | Recording level, per fold | Accuracy | Balanced acc. | ROC AUC | Sensitivity | Specificity |
 | --- | --- | --- | --- | --- | --- |
@@ -74,9 +70,9 @@ Other views of the same model:
 | Subject level (mean score per person, ± std over repeats) | 0.730 ± 0.041 | 0.747 ± 0.060 | 0.733 ± 0.067 | 0.713 ± 0.040 | 0.781 ± 0.114 |
 | Leave-one-subject-out, subject level | 0.750 | 0.792 | 0.771 | 0.708 | 0.875 |
 
-How to read this: raw accuracy is *below* the 75% you get by always answering "Parkinson's", because the dataset is 75% Parkinson's recordings and the model is class-balanced. The model's value is in balanced accuracy (0.71 vs 0.50) and ranking (AUC ≈ 0.72–0.76). The fold-to-fold spread is large because each test fold holds only one or two healthy people.
+The model trades raw accuracy for higher balanced accuracy. Test folds have at most two healthy subjects, so specificity varies widely.
 
-Model comparison on the same folds (per fold): random forest AUC 0.669, gradient boosting 0.597, 8-unit MLP 0.706, all with specificity ≈ 0.2, so the simpler logistic regression was kept. For reference only (not deployable or not valid):
+The same folds were used to compare model families. Random forest, gradient boosting, and the eight-unit MLP reached mean AUCs of 0.669, 0.597, and 0.706 respectively, with specificity around 0.2.
 
 | | ROC AUC | Balanced acc. |
 | --- | --- | --- |
@@ -95,12 +91,12 @@ Model comparison on the same folds (per fold): random forest AUC 0.669, gradient
 | NHR | 0.05% | 0.23% |
 | HNR | 0.005 dB | 0.02 dB |
 
-Like Praat, the centred one-period cross-correlation window blends adjacent periods, so on synthetic vowels with independent per-cycle jitter both report about 0.47× the source jitter. The model was trained on Praat-style values, so matching Praat (not the synthetic ground truth) is what matters.
+On synthetic vowels with independent per-cycle jitter, both extractors report about 0.47× the source jitter because the centred correlation window blends adjacent periods.
 
 ## Limitations
 
 *   **Small dataset**: 195 recordings from 32 people, only 8 of them healthy. Expect wide uncertainty; the numbers above are not evidence of clinical performance.
-*   **Recording conditions**: the training data are lab recordings of sustained vowels. Consumer microphones, room noise, Bluetooth and browser audio processing all change jitter, shimmer and especially HNR. The web app turns off echo cancellation, noise suppression and auto-gain, and the model clamps out-of-range inputs, but the domain shift remains.
+*   **Recording conditions.** Cross-validation uses the dataset's precomputed columns. The synthetic Praat comparison checks extractor behaviour on controlled signals. Consumer microphones, room noise, Bluetooth, and browser audio processing can change live measurements, especially HNR.
 *   **Confounds**: the dataset is not matched for sex or age, and there is no independent test set.
 *   **Not a diagnosis**: VoxPath is a research and engineering demo. Its score is a model output on a tiny dataset and must not be used for any medical decision.
 
@@ -187,4 +183,4 @@ cd web && npm run verify:pipeline -- ../a.wav --native ../build/VoxPathOffline  
 
 ## Reflections
 
-This project taught me a lot about the nuances of memory management across high-level (JS/React) and low-level (C++) boundaries. Building the Wasm bridge and managing the Audio Worklet thread synchronization was particularly challenging, but it reinforced my understanding of how to build performant, specialized tools for the modern web. Adding a real model showed me how much of the work is feature parity and honest evaluation: matching Praat's definitions cycle by cycle, and keeping each speaker on one side of every train/test split.
+Building the Wasm bridge taught me how to manage memory across JavaScript and C++. Training the model meant comparing features on the same audio and keeping each speaker on one side of the evaluation split.

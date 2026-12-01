@@ -39,9 +39,10 @@ InferenceEngine::InferenceEngine(const std::string& modelPath)
     }
 
     auto names = session_.GetModelMetadata().LookupCustomMetadataMapAllocated("feature_names", allocator);
-    if (!names || expectedFeatureList() != names.get()) {
+    const auto expectedNames = expectedFeatureList();
+    if (!names || expectedNames != names.get()) {
         throw std::runtime_error("Model feature_names metadata does not match the extractor: expected \"" +
-                                 expectedFeatureList() + "\"");
+                                 expectedNames + "\"");
     }
 
     inputTensor_ = Ort::Value::CreateTensor<float>(memoryInfo_, input_.data(), input_.size(), inputShape_.data(),

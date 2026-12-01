@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the C++ extractor with Praat's voice report on synthetic vowels.
-
-The UCI Parkinsons features follow Praat's voice-report definitions, so the
-live extractor should produce the same numbers Praat would on the same audio.
-This script synthesises sustained vowels with known jitter / shimmer / noise
-(via `VoxPathOffline synth`), analyses each one with the C++ extractor
-(`VoxPathOffline analyze --json`) and with Praat through parselmouth, and
-writes a per-feature comparison to results/extractor_parity.json.
-
-    python scripts/check_extractor_parity.py [--bin build/VoxPathOffline]
-"""
+"""Compare the C++ extractor and Praat on the same synthetic vowels."""
 import argparse
 import itertools
 import json
@@ -60,7 +50,7 @@ def run_json(cmd: list) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", default=str(ROOT / "build" / "VoxPathOffline"))
     parser.add_argument("--out", default=str(ROOT / "results" / "extractor_parity.json"))
     args = parser.parse_args()
@@ -114,7 +104,7 @@ def main() -> int:
         "summary": summary,
         "cases": cases,
     }, indent=2))
-    print(f"wrote {out.relative_to(ROOT)}")
+    print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
     return 0
 
 

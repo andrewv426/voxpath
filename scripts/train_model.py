@@ -1,19 +1,8 @@
 #!/usr/bin/env python3
 """Train and export the VoxPath Parkinson's voice classifier.
 
-Data: UCI "Parkinsons" (Little et al. 2007/2008), 195 sustained-vowel recordings
-from 32 subject IDs. Run scripts/fetch_dataset.py first.
-
-Only the 10 features the C++/Wasm extractor computes live are used (the list is
-read from src/ModelFeatures.h, so the two cannot drift apart). Recordings from
-the same person are never split across train and test: every number reported
-here comes from subject-grouped cross-validation.
-
-Outputs
-  web/public/voxpath_model.onnx   model used by the native engine and the web app
-  results/metrics.json            grouped-CV metrics, baseline, model comparison
-
-    python scripts/train_model.py
+Run scripts/fetch_dataset.py first. Feature order comes from src/ModelFeatures.h.
+The script writes web/public/voxpath_model.onnx and results/metrics.json.
 """
 import json
 import re
@@ -238,10 +227,6 @@ def majority_baseline(y, groups):
     return out
 
 
-# ---------------------------------------------------------------------------
-# ONNX export: log transform, standardisation and the linear model in one graph
-# built from standard ops only (portable to onnxruntime-web).
-# ---------------------------------------------------------------------------
 def export_onnx(pipeline: Pipeline, columns: list, path: Path, metadata: dict) -> onnx.ModelProto:
     mask = log_mask(columns)
     cliplog, scaler, clf = pipeline.named_steps["log"], pipeline.named_steps["scale"], pipeline.named_steps["clf"]
@@ -309,13 +294,11 @@ def main() -> int:
           f"({int(n_subjects.sum())} PD, {int((n_subjects == 0).sum())} healthy)")
     print("features:", ", ".join(features))
 
-    # 1. Headline: nested, subject-grouped CV of the deployed model
     print("\nnested grouped CV (logistic regression) ...")
     headline = grouped_cv(lambda seed: NestedLogistic(features, seed), X, y, groups, groups)
     loso = leave_one_subject_out(X, y, groups, features)
     baseline = majority_baseline(y, groups)
 
-    # 2. Comparison on the same folds (fixed hyperparameters; secondary)
     log_scale = lambda est: Pipeline([("log", ClipLog(log_mask(features))),
                                       ("scale", StandardScaler()), ("clf", est)])
     candidates = {
@@ -339,11 +322,9 @@ def main() -> int:
     print("contrast: row-level (subject-leaking) CV ...")
     leaky = grouped_cv(lambda seed: NestedLogistic(features, seed), X, y, groups, groups, grouped=False)
 
-    # 3. Final model on all recordings; C by grouped CV over all subjects
     final_c = choose_C(X, y, groups, features, seed=0)
     final = logistic_pipeline(features, final_c).fit(X, y)
 
-    # 4. Export + validation (checker, and onnxruntime vs scikit-learn)
     metadata = {
         "feature_names": ",".join(features),
         "log_transformed": ",".join(f for f in features if f not in LINEAR_FEATURES),
@@ -355,7 +336,7 @@ def main() -> int:
     }
     model = export_onnx(final, features, MODEL_OUT, metadata)
 
-    # Parity on held-out subjects: train on 80 % of subjects, export, compare on the rest
+    # Check export parity on rows omitted from the fit. C comes from the full dataset.
     tr, te = next(StratifiedGroupKFold(OUTER_FOLDS, shuffle=True, random_state=123).split(X, y, groups))
     holdout = logistic_pipeline(features, final_c).fit(X[tr], y[tr])
     tmp_path = ROOT / "results" / ".parity_tmp.onnx"

@@ -1,13 +1,4 @@
-// Headless check of the browser pipeline: the Emscripten build of the C++
-// extractor (public/voxpath.js/.wasm) plus onnxruntime-web on
-// public/voxpath_model.onnx, run in Node on WAV files.
-//
 //   node scripts/verify-pipeline.mjs <file.wav>... [--native ../build/VoxPathOffline]
-//
-// For each file it reports whole-recording features, the probability from
-// onnxruntime-web, the result of streaming the file in 1024-sample chunks like
-// the AudioWorklet does, and (with --native) the difference from the native
-// C++ engine on the same audio. Exits non-zero if the two builds disagree.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -98,7 +89,7 @@ async function main() {
     vox.HEAPF32.set(samples, ptr >> 2);
     const whole = proc.analyzeRecordingPtr(ptr, samples.length);
     proc.freeBuffer(ptr);
-    const pWhole = whole.valid ? await predict(whole.modelInput) : NaN;
+    const pWhole = whole.valid ? await predict(whole.modelInput) : null;
 
     // Streaming, as the AudioWorklet feeds the hook
     const chunkPtr = proc.allocBuffer(CHUNK);
@@ -107,18 +98,18 @@ async function main() {
     for (let i = 0; i + CHUNK <= samples.length; i += CHUNK) {
       vox.HEAPF32.set(samples.subarray(i, i + CHUNK), chunkPtr >> 2);
       const r = proc.processPtr(chunkPtr, CHUNK);
-      if (r.updated && r.valid) last = r;
+      if (r.updated) last = r;
     }
     const msPerSecond = (performance.now() - t0) / (samples.length / sampleRate);
     proc.freeBuffer(chunkPtr);
-    const pStream = last ? await predict(last.modelInput) : NaN;
+    const pStream = last?.valid ? await predict(last.modelInput) : null;
     proc.delete();
 
     console.log(`\n${path}`);
     console.log(`  wasm whole-recording: valid=${whole.valid} F0=${whole.f0Mean.toFixed(2)} Hz ` +
       `jitter=${(whole.jitter * 100).toFixed(3)}% shimmer=${(whole.shimmer * 100).toFixed(3)}% ` +
-      `HNR=${whole.hnr.toFixed(2)} dB  P(PD-like)=${pWhole.toFixed(4)} (onnxruntime-web)`);
-    console.log(`  wasm streaming (1024-sample chunks): last window P(PD-like)=${pStream.toFixed(4)}, ` +
+      `HNR=${whole.hnr.toFixed(2)} dB  P(PD-like)=${pWhole?.toFixed(4) ?? 'n/a'} (onnxruntime-web)`);
+    console.log(`  wasm streaming (1024-sample chunks): last window P(PD-like)=${pStream?.toFixed(4) ?? 'n/a'}, ` +
       `${msPerSecond.toFixed(1)} ms CPU per second of audio`);
 
     if (native) {
@@ -128,7 +119,7 @@ async function main() {
         const d = relDiff(whole.modelInput[i], ref.features[name]);
         worst = Math.max(worst, d);
       });
-      const pDiff = Math.abs(pWhole - ref.probability);
+      const pDiff = pWhole === ref.probability ? 0 : Math.abs((pWhole ?? Infinity) - (ref.probability ?? Infinity));
       const ok = ref.valid === whole.valid && worst < 0.01 && pDiff < 1e-3;
       if (!ok) failures++;
       console.log(`  vs native C++ (FFTW + onnxruntime): max feature rel. diff ${(worst * 100).toFixed(4)}%, ` +

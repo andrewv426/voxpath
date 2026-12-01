@@ -4,10 +4,6 @@
 //   VoxPathOffline synth --out FILE.wav [--f0 HZ] [--jitter PCT] [--shimmer PCT] [--hnr DB] [--dur SEC] [--seed N]
 //   VoxPathOffline selftest [--model PATH]
 //
-// `selftest` synthesises vowels with known jitter/shimmer/noise, checks that
-// the extractor recovers them, checks that the streaming (chunked) path agrees
-// with whole-buffer analysis, and runs the classifier on every case.
-
 #include "FeatureExtractor.h"
 #include "InferenceEngine.h"
 #include "ModelFeatures.h"
@@ -145,9 +141,9 @@ struct Check {
     }
 };
 
-std::string fmt(const char* f, double a, double b = 0, double c = 0) {
+std::string fmt(const char* f, double a, double b = 0) {
     char buf[256];
-    std::snprintf(buf, sizeof buf, f, a, b, c);
+    std::snprintf(buf, sizeof buf, f, a, b);
     return buf;
 }
 
@@ -210,11 +206,7 @@ int cmdSelftest(const Args& args) {
                  fmt("clean vowel jitter %.4f%% below 0.05%% floor", results["clean 120 Hz"].jitterLocal * 100));
     check.expect(results["clean 120 Hz"].shimmerLocal < 0.005,
                  fmt("clean vowel shimmer %.4f%% below 0.5%% floor", results["clean 120 Hz"].shimmerLocal * 100));
-    // Praat's cc pulse method (which the dataset used, and which we mirror) centres a
-    // one-period window on each pulse, so every measured period blends two source
-    // periods. For independent per-cycle jitter that reads as roughly half the
-    // source value; Praat itself shows the same ratio on these signals
-    // (scripts/check_extractor_parity.py). Check scaling, not absolute equality.
+    // Praat's centred correlation window blends two cycles, reducing measured jitter.
     for (const char* name : {"jitter 0.5%", "jitter 1%", "jitter 2%", "220 Hz jitter 1%"}) {
         const double truth = synths.at(name).trueJitterLocal;
         const double got = results[name].jitterLocal;
@@ -245,20 +237,22 @@ int cmdSelftest(const Args& args) {
         const SynthVowel& s = synths.at("typical PD-like");
         FeatureExtractor streaming(fs);
         FrameFeatures last;
-        for (std::size_t i = 0; i + 1024 <= s.samples.size(); i += 1024) {
-            const FrameFeatures f = streaming.analyze(s.samples.data() + i, 1024);
-            if (f.updated) last = f;
+        constexpr std::size_t chunkSize = 1024;
+        std::size_t lastEnd = 0;
+        for (std::size_t i = 0; i + chunkSize <= s.samples.size(); i += chunkSize) {
+            const FrameFeatures f = streaming.analyze(s.samples.data() + i, chunkSize);
+            if (!f.updated) continue;
+            last = f;
+            lastEnd = i + chunkSize;
         }
-        const std::size_t consumed = (s.samples.size() / 1024) * 1024;
         const std::size_t window = static_cast<std::size_t>(2.0 * fs);
-        // `last` was computed at the most recent hop boundary, which may be before `consumed`.
-        check.expect(last.voice.valid, "streaming analysis produced a valid window");
-        FeatureExtractor offline(fs);
-        const VoiceFeatures ref = offline.analyzeRecording(s.samples.data() + consumed - window, window);
-        check.expect(std::abs(last.voice.jitterLocal / ref.jitterLocal - 1.0) < 0.25 &&
-                         std::abs(last.voice.shimmerLocal / ref.shimmerLocal - 1.0) < 0.25,
-                     fmt("streaming jitter %.3f%% / shimmer %.3f%% agree with offline window", last.voice.jitterLocal * 100,
-                         last.voice.shimmerLocal * 100));
+        check.expect(lastEnd >= window && last.voice.valid, "streaming analysis produced a valid full window");
+        if (lastEnd >= window) {
+            FeatureExtractor offline(fs);
+            const VoiceFeatures ref = offline.analyzeRecording(s.samples.data() + lastEnd - window, window);
+            check.expect(ref.valid && toModelInput(last.voice) == toModelInput(ref),
+                         "streaming and offline model inputs match for the same samples");
+        }
         check.expect(last.f0 > 0.0, fmt("instantaneous F0 readout %.1f Hz", last.f0));
     }
 

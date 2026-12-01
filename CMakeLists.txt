@@ -9,7 +9,6 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# Include directories
 include_directories(include)
 include_directories(src)
 
@@ -21,17 +20,8 @@ set(VOXPATH_DSP_SOURCES
 )
 
 if(EMSCRIPTEN)
-    # ---------------------------------------------------------------------
-    # WebAssembly build:  emcmake cmake -S . -B build_wasm && cmake --build build_wasm
-    # ---------------------------------------------------------------------
     add_executable(voxpath ${VOXPATH_DSP_SOURCES} src/WasmBindings.cpp)
 
-    # Emscripten specific flags
-    # -lembind: Link Embind library
-    # -s MODULARIZE=1: Create a module loader that returns a Promise
-    # -s EXPORT_NAME='Module': The name of the global/variable
-    # -s ALLOW_MEMORY_GROWTH=1: Allow heap to grow
-    # -s EXPORTED_RUNTIME_METHODS=['HEAPF32']: Allow JS to write audio into the Wasm heap
     target_compile_options(voxpath PRIVATE -O3)
     target_link_options(voxpath PRIVATE
         "-O3"
@@ -43,7 +33,6 @@ if(EMSCRIPTEN)
         "-sEXPORTED_RUNTIME_METHODS=['HEAPF32']"
     )
 
-    # Set output directory to 'web/public' (Vite static assets)
     set_target_properties(voxpath PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/web/public"
         OUTPUT_NAME "voxpath"
@@ -52,9 +41,6 @@ if(EMSCRIPTEN)
     return()
 endif()
 
-# -------------------------------------------------------------------------
-# Native build:  cmake -S . -B build && cmake --build build
-# -------------------------------------------------------------------------
 include_directories(/opt/homebrew/include) # Common path for Homebrew on Mac
 include_directories(/usr/local/include)
 link_directories(/opt/homebrew/lib)

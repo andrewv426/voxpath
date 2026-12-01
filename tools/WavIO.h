@@ -3,6 +3,7 @@
 // Minimal RIFF/WAVE reader and writer for the offline tools.
 // Reads 16/24/32-bit PCM and 32-bit float; multi-channel input is averaged to mono.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -31,20 +32,25 @@ inline WavData readWav(const std::string& path) {
     uint32_t rate = 0;
     std::size_t dataOffset = 0, dataSize = 0;
     for (std::size_t o = 12; o + 8 <= bytes.size();) {
+        const std::size_t payload = o + 8;
+        const std::size_t available = bytes.size() - payload;
         const uint32_t size = u32(o + 4);
         if (std::memcmp(&bytes[o], "fmt ", 4) == 0) {
-            format = u16(o + 8);
-            channels = u16(o + 10);
-            rate = u32(o + 12);
-            bits = u16(o + 22);
-            if (format == 0xFFFE && size >= 26) format = u16(o + 32);  // WAVE_FORMAT_EXTENSIBLE
+            if (size < 16 || size > available) throw std::runtime_error(path + ": truncated WAV format chunk");
+            format = u16(payload);
+            channels = u16(payload + 2);
+            rate = u32(payload + 4);
+            bits = u16(payload + 14);
+            if (format == 0xFFFE && size >= 40) format = u16(payload + 24);  // WAVE_FORMAT_EXTENSIBLE
         } else if (std::memcmp(&bytes[o], "data", 4) == 0) {
-            dataOffset = o + 8;
-            dataSize = std::min<std::size_t>(size, bytes.size() - dataOffset);
+            dataOffset = payload;
+            dataSize = std::min<std::size_t>(size, available);
         }
-        o += 8 + size + (size & 1);
+        if (size > available) break;
+        o = payload + size + (size & 1);
     }
     if (dataOffset == 0 || channels == 0) throw std::runtime_error(path + ": missing fmt or data chunk");
+    if (rate == 0) throw std::runtime_error(path + ": invalid WAV sample rate");
     const bool isFloat = format == 3 && bits == 32;
     const bool isPcm = format == 1 && (bits == 16 || bits == 24 || bits == 32);
     if (!isFloat && !isPcm) throw std::runtime_error(path + ": unsupported WAV encoding");

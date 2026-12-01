@@ -35,7 +35,7 @@ def main() -> int:
             with urllib.request.urlopen(url, timeout=60) as resp:
                 dest.write_bytes(resp.read())
         digest = sha256(dest)
-        if expected is not None and digest != expected:
+        if digest != expected:
             print(f"SHA-256 mismatch for {dest}: {digest} != {expected}", file=sys.stderr)
             return 1
         print(f"{dest.relative_to(DATA_DIR.parent.parent)}  sha256={digest}")
