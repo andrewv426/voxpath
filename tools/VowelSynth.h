@@ -21,6 +21,8 @@ struct VowelSpec {
     double jitterPct = 0.0;   // SD of the period, % of the mean period
     double shimmerPct = 0.0;  // SD of the cycle amplitude, % of the mean amplitude
     double hnrDb = 200.0;     // >= 100 means no added noise
+    double glitchProb = 0.0;  // chance per cycle of a 1.45x period (irregular voicing)
+    double gapSec = 0.0;      // silent gap in the middle (a voice break)
     uint32_t seed = 1;
 };
 
@@ -36,6 +38,7 @@ inline SynthVowel synthesizeVowel(const VowelSpec& spec) {
     constexpr double kPi = 3.14159265358979323846;
     std::mt19937 rng(spec.seed);
     std::normal_distribution<double> gauss(0.0, 1.0);
+    std::uniform_real_distribution<double> uniform(0.0, 1.0);
 
     const double fs = spec.sampleRate;
     const std::size_t n = static_cast<std::size_t>(spec.durationSec * fs);
@@ -46,7 +49,8 @@ inline SynthVowel synthesizeVowel(const VowelSpec& spec) {
     // Glottal flow, one cycle at a time (fractional cycle boundaries are exact).
     double cycleStart = 0.0;
     while (cycleStart * fs < static_cast<double>(n)) {
-        const double period = meanPeriod * (1.0 + spec.jitterPct / 100.0 * gauss(rng));
+        double period = meanPeriod * (1.0 + spec.jitterPct / 100.0 * gauss(rng));
+        if (spec.glitchProb > 0.0 && uniform(rng) < spec.glitchProb) period *= 1.45;
         const double amplitude = 1.0 + spec.shimmerPct / 100.0 * gauss(rng);
         out.periodsSec.push_back(period);
         out.amplitudes.push_back(amplitude);
@@ -61,6 +65,13 @@ inline SynthVowel synthesizeVowel(const VowelSpec& spec) {
             source[i] = amplitude * g;
         }
         cycleStart = cycleEnd;
+    }
+
+    if (spec.gapSec > 0.0) {
+        const double mid = 0.5 * static_cast<double>(n);
+        const std::size_t g0 = static_cast<std::size_t>(mid - 0.5 * spec.gapSec * fs);
+        const std::size_t g1 = std::min(n, static_cast<std::size_t>(mid + 0.5 * spec.gapSec * fs));
+        for (std::size_t i = g0; i < g1; ++i) source[i] = 0.0;
     }
 
     // Lip radiation (first difference) and formant resonators for /a/.

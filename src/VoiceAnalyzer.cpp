@@ -48,7 +48,6 @@ VoiceAnalyzer::VoiceAnalyzer(double sampleRate, const VoiceAnalysisConfig& confi
     autocorrelator_.compute(window_.data(), windowAutocorr_.data());
     const float w0 = windowAutocorr_[0];
     for (float& v : windowAutocorr_) v /= w0;
-    correlation_.resize(static_cast<std::size_t>(maxLag_) + 8);
 }
 
 // Pitch candidates per frame (Boersma 1993).
@@ -178,65 +177,61 @@ double VoiceAnalyzer::periodAt(double position) const {
     return 0.0;
 }
 
-// Normalised cross-correlation of the one-period window around t1 with windows
-// whose centre lies in [tmin2, tmax2]. Returns the peak correlation (or -1 if
-// the search runs off the buffer) and the best-matching centre in *tout.
+// Praat's Sound_findMaximumCorrelation: correlate the one-period window around t1 with
+// windows whose left edge runs over [tmin2, tmax2] - period/2, skipping samples outside
+// the buffer. Returns -1 if no local maximum was found; otherwise writes the
+// interpolated centre to *tout and the window's peak amplitude to *peak.
 double VoiceAnalyzer::findMaximumCorrelation(const float* buf, std::size_t n, double t1, double period,
-                                             double tmin2, double tmax2, double* tout) {
+                                             double tmin2, double tmax2, double* tout, double* peak) const {
+    const long size = static_cast<long>(n);
     const double half = 0.5 * period;
     const long ileft1 = std::lround(t1 - half);
     const long iright1 = std::lround(t1 + half);
-    const long len = iright1 - ileft1 + 1;
     const long ileft2min = static_cast<long>(std::floor(tmin2 - half));
     const long ileft2max = static_cast<long>(std::ceil(tmax2 - half));
-    const long count = ileft2max - ileft2min + 3;
-    if (ileft1 < 0 || iright1 >= static_cast<long>(n) || ileft2min - 1 < 0 ||
-        ileft2max + 1 + len > static_cast<long>(n) || count < 3) {
-        return -1.0;
-    }
-    if (static_cast<std::size_t>(count) > correlation_.size()) correlation_.resize(static_cast<std::size_t>(count));
+    const long len = iright1 - ileft1 + 1;
 
-    const float* a = buf + ileft1;
-    double sumAA = 0.0;
-    for (long i = 0; i < len; ++i) sumAA += static_cast<double>(a[i]) * a[i];
-
-    const long first = ileft2min - 1;
-    double sumBB = 0.0;
-    for (long i = 0; i < len; ++i) sumBB += static_cast<double>(buf[first + i]) * buf[first + i];
-    for (long j = 0; j < count; ++j) {
-        const long start = first + j;
-        if (j > 0) {
-            const double added = buf[start + len - 1];
-            const double removed = buf[start - 1];
-            sumBB += added * added - removed * removed;
+    double maxCorr = -1.0, r1Best = 0.0, r3Best = 0.0, ir = 0.0;
+    double r1 = 0.0, r2 = 0.0, r3 = 0.0;
+    *peak = 0.0;
+    for (long ileft2 = ileft2min; ileft2 <= ileft2max; ++ileft2) {
+        double norm1 = 0.0, norm2 = 0.0, product = 0.0, localPeak = 0.0;
+        const bool inside = ileft1 >= 0 && iright1 < size && ileft2 >= 0 && ileft2 + len <= size;
+        for (long k = 0; k < len; ++k) {
+            const long i1 = ileft1 + k, i2 = ileft2 + k;
+            if (!inside && (i1 < 0 || i1 >= size || i2 < 0 || i2 >= size)) continue;
+            const double a = buf[i1], b = buf[i2];
+            norm1 += a * a;
+            norm2 += b * b;
+            product += a * b;
+            localPeak = std::max(localPeak, std::abs(b));
         }
-        const float* b = buf + start;
-        double dot = 0.0;
-        for (long i = 0; i < len; ++i) dot += static_cast<double>(a[i]) * b[i];
-        const double denom = std::sqrt(sumAA * std::max(sumBB, 0.0));
-        correlation_[static_cast<std::size_t>(j)] = denom > 0.0 ? dot / denom : 0.0;
+        r1 = r2;
+        r2 = r3;
+        r3 = product != 0.0 ? product / std::sqrt(norm1 * norm2) : 0.0;
+        if (r2 > maxCorr && r2 >= r1 && r2 >= r3) {
+            r1Best = r1;
+            maxCorr = r2;
+            r3Best = r3;
+            ir = static_cast<double>(ileft2 - 1);
+            *peak = localPeak;  // as in Praat: the peak of the window just computed
+        }
     }
-
-    // Best interior local maximum; fall back to the global maximum.
-    long best = -1, globalBest = 1;
-    for (long j = 1; j + 1 < count; ++j) {
-        const double r = correlation_[j];
-        if (r > correlation_[globalBest]) globalBest = j;
-        if (r >= correlation_[j - 1] && r >= correlation_[j + 1] && (best < 0 || r > correlation_[best])) best = j;
+    if (maxCorr > -1.0) {
+        const double d2r = 2.0 * maxCorr - r1Best - r3Best;
+        if (d2r != 0.0) {
+            const double dr = 0.5 * (r3Best - r1Best);
+            maxCorr += 0.5 * dr * dr / d2r;
+            ir += dr / d2r;
+        }
+        *tout = t1 + (ir - static_cast<double>(ileft1));
     }
-    double peak = 0.0, offset = 0.0;
-    if (best >= 0) {
-        offset = parabolicPeak(correlation_[best - 1], correlation_[best], correlation_[best + 1], &peak);
-    } else {
-        best = globalBest;
-        peak = correlation_[best];
-    }
-    *tout = t1 + (static_cast<double>(first + best) + offset - static_cast<double>(ileft1));
-    return peak;
+    return maxCorr;
 }
 
-void VoiceAnalyzer::trackPulses(const float* buf, std::size_t n, double tleft, double tright) {
-    // Seed: the absolute extremum within half a period of the stretch's middle.
+// Praat's Sound_Pitch_to_PointProcess_cc for one voiced stretch [tleft, tright]:
+// seed at the extremum nearest the middle, then follow cycles backward and forward.
+void VoiceAnalyzer::trackPulses(const float* buf, std::size_t n, double tleft, double tright, double globalPeak) {
     const double tmid = 0.5 * (tleft + tright);
     const double midPeriod = periodAt(tmid);
     if (midPeriod <= 0.0) return;
@@ -251,51 +246,38 @@ void VoiceAnalyzer::trackPulses(const float* buf, std::size_t n, double tleft, d
     double unused = 0.0;
     const double seed = static_cast<double>(ext) +
                         parabolicPeak(sign * buf[ext - 1], sign * buf[ext], sign * buf[ext + 1], &unused);
+    pulses_.push_back(seed);
 
     const double minR = config_.minPulseCorrelation;
-    auto follow = [&](std::vector<TrackedPulse>& out, double direction) {
-        out.clear();
-        double t = seed;
-        bool skipped = false;
-        while (true) {
-            const double period = periodAt(t);
-            if (period <= 0.0) break;
-            const double near = t + direction * 0.8 * period;
-            const double far = t + direction * 1.25 * period;
-            double tnew = 0.0;
-            const double r = findMaximumCorrelation(buf, n, t, period, std::min(near, far), std::max(near, far), &tnew);
-            if (r == -1.0) tnew = t + direction * period;  // ran off the buffer: this period drops out
-            const bool pastEdge = direction < 0 ? tnew < tleft : tnew > tright;
-            if (pastEdge) {
-                const bool justPast = direction < 0 ? tnew > tleft - 0.5 * period : tnew < tright + 0.5 * period;
-                if (r > 0.7 && justPast) out.push_back({tnew, skipped});
-                break;
-            }
-            if (r > minR) {
-                out.push_back({tnew, skipped});
-                skipped = false;
-            } else {
-                skipped = true;
-            }
-            t = tnew;
+    const double edgePeak = 0.023333 * globalPeak, minPeak = 0.01 * globalPeak;
+    double t = seed;
+    for (double period = periodAt(t); period > 0.0; period = periodAt(t)) {
+        double peak = 0.0;
+        const double r = findMaximumCorrelation(buf, n, t, period, t - 1.25 * period, t - 0.8 * period, &t, &peak);
+        if (r == -1.0) t -= period;  // this period drops out
+        if (t < tleft) {
+            if (r > 0.7 && peak > edgePeak && t - addedRight_ > 0.8 * period) pulses_.push_back(t);
+            break;
         }
-    };
-    follow(backward_, -1.0);
-    follow(forward_, 1.0);
-
-    // Assemble in time order; a skipped cycle starts a new chain.
-    int chain = nextChain_++;
-    for (std::size_t k = backward_.size(); k-- > 0;) {
-        pulses_.push_back(backward_[k].time);
-        pulseChain_.push_back(chain);
-        if (backward_[k].gap) chain = nextChain_++;
+        // Don't refill the end of the previous stretch.
+        if (r > minR && (peak == 0.0 || peak > minPeak) && t - addedRight_ > 0.8 * period) pulses_.push_back(t);
     }
-    pulses_.push_back(seed);
-    pulseChain_.push_back(chain);
-    for (const TrackedPulse& p : forward_) {
-        if (p.gap) chain = nextChain_++;
-        pulses_.push_back(p.time);
-        pulseChain_.push_back(chain);
+    t = seed;
+    for (double period = periodAt(t); period > 0.0; period = periodAt(t)) {
+        double peak = 0.0;
+        const double r = findMaximumCorrelation(buf, n, t, period, t + 0.8 * period, t + 1.25 * period, &t, &peak);
+        if (r == -1.0) t += period;
+        if (t > tright) {
+            if (r > 0.7 && peak > edgePeak) {
+                pulses_.push_back(t);
+                addedRight_ = t;
+            }
+            break;
+        }
+        if (r > minR && (peak == 0.0 || peak > minPeak)) {
+            pulses_.push_back(t);
+            addedRight_ = t;
+        }
     }
 }
 
@@ -314,115 +296,123 @@ double VoiceAnalyzer::hannWindowedRms(const float* buf, std::size_t n, double t,
     return windowSum > 0.0 ? std::sqrt(sum / windowSum) : 0.0;
 }
 
+// Praat's voice-report perturbation measures: jitter from the PointProcess
+// (PointProcess_getJitter_*, PointProcess_getMeanPeriod) and shimmer from the
+// AmplitudeTier built per period (AmplitudeTier_getShimmer_*).
 void VoiceAnalyzer::computePerturbation(const float* buf, std::size_t n, VoiceFeatures& out) {
-    const std::size_t count = pulses_.size();
+    const std::vector<double>& t = pulses_;
+    const std::size_t count = t.size();
     const double minP = config_.minPeriodSec * sampleRate_;
     const double maxP = config_.maxPeriodSec * sampleRate_;
     const double maxPF = config_.maxPeriodFactor;
     const double maxAF = config_.maxAmplitudeFactor;
 
-    // period(i): interval between pulse i-1 and pulse i, or -1 across a chain break.
-    auto period = [&](std::size_t i) {
-        return (i > 0 && i < count && pulseChain_[i] == pulseChain_[i - 1]) ? pulses_[i] - pulses_[i - 1] : -1.0;
-    };
-    auto ok = [&](double p) { return p >= minP && p <= maxP; };
-
     out.numPulses = static_cast<int>(count);
+    if (count < 3) return;
+
+    auto interval = [&](std::size_t i) { return t[i + 1] - t[i]; };
+    auto inRange = [&](double p) { return p >= minP && p <= maxP; };
+    // PointProcess_isPeriod: in range, and not too different from both of its neighbours.
+    auto isPeriod = [&](std::size_t i) {
+        const double p = interval(i);
+        if (!inRange(p)) return false;
+        const bool offPrev = i > 0 && !withinFactor(p, interval(i - 1), maxPF);
+        const bool offNext = i + 2 < count && !withinFactor(p, interval(i + 1), maxPF);
+        return !(offPrev && offNext);
+    };
+    // `num` consecutive intervals from `first`, all in range and each within maxPF of the next.
+    auto periodsUsable = [&](std::size_t first, std::size_t num) {
+        for (std::size_t k = 0; k < num; ++k) {
+            if (!inRange(interval(first + k))) return false;
+            if (k > 0 && !withinFactor(interval(first + k - 1), interval(first + k), maxPF)) return false;
+        }
+        return true;
+    };
 
     double periodSum = 0.0;
     int periodCount = 0;
-    for (std::size_t i = 1; i < count; ++i) {
-        const double p = period(i);
-        if (ok(p)) {
-            periodSum += p;
-            ++periodCount;
-        }
+    for (std::size_t i = 0; i + 1 < count; ++i) {
+        if (!isPeriod(i)) continue;
+        periodSum += interval(i);
+        ++periodCount;
     }
     out.numPeriods = periodCount;
     if (periodCount == 0) return;
     const double meanPeriod = periodSum / periodCount;
 
-    // Jitter: local, local absolute, rap, ppq5
     double localSum = 0.0, rapSum = 0.0, ppqSum = 0.0;
     int localN = 0, rapN = 0, ppqN = 0;
-    for (std::size_t i = 2; i < count; ++i) {
-        const double p1 = period(i - 1), p2 = period(i);
-        if (ok(p1) && ok(p2) && withinFactor(p1, p2, maxPF)) {
-            localSum += std::abs(p2 - p1);
+    for (std::size_t first = 0; first + 2 < count; ++first) {
+        if (periodsUsable(first, 2)) {
+            localSum += std::abs(interval(first + 1) - interval(first));
             ++localN;
         }
-        if (i >= 3) {
-            const double p0 = period(i - 2);
-            if (ok(p0) && ok(p1) && ok(p2) && withinFactor(p0, p1, maxPF) && withinFactor(p1, p2, maxPF)) {
-                rapSum += std::abs(p1 - (p0 + p1 + p2) / 3.0);
-                ++rapN;
-            }
+        if (first + 3 < count && periodsUsable(first, 3)) {
+            const double p1 = interval(first), p2 = interval(first + 1), p3 = interval(first + 2);
+            rapSum += std::abs(p2 - (p1 + p2 + p3) / 3.0);
+            ++rapN;
         }
-        if (i >= 5) {
-            std::array<double, 5> ps{};
-            bool valid = true;
-            for (std::size_t k = 0; k < 5 && valid; ++k) {
-                ps[k] = period(i - 4 + k);
-                valid = ok(ps[k]) && (k == 0 || withinFactor(ps[k - 1], ps[k], maxPF));
-            }
-            if (valid) {
-                const double mean5 = (ps[0] + ps[1] + ps[2] + ps[3] + ps[4]) / 5.0;
-                ppqSum += std::abs(ps[2] - mean5);
-                ++ppqN;
-            }
+        if (first + 5 < count && periodsUsable(first, 5)) {
+            double sum5 = 0.0;
+            for (std::size_t k = 0; k < 5; ++k) sum5 += interval(first + k);
+            ppqSum += std::abs(interval(first + 2) - sum5 / 5.0);
+            ++ppqN;
         }
     }
 
-    // Per-pulse amplitude: Hann-windowed RMS over +-0.2 of the adjacent periods.
-    amplitudes_.assign(count, -1.0);
-    double ampSum = 0.0;
-    int ampN = 0;
+    // Amplitude per period: Hann-windowed RMS over +-0.2 of the adjacent periods.
+    ampTimes_.clear();
+    ampValues_.clear();
     for (std::size_t i = 1; i + 1 < count; ++i) {
-        const double p1 = period(i), p2 = period(i + 1);
-        if (!ok(p1) || !ok(p2) || !withinFactor(p1, p2, maxPF)) continue;
-        const double a = hannWindowedRms(buf, n, pulses_[i], 0.2 * p1, 0.2 * p2);
-        if (a > 0.0) {
-            amplitudes_[i] = a;
-            ampSum += a;
-            ++ampN;
-        }
+        if (!periodsUsable(i - 1, 2)) continue;
+        const double a = hannWindowedRms(buf, n, t[i], 0.2 * interval(i - 1), 0.2 * interval(i));
+        if (a <= 0.0) continue;
+        ampTimes_.push_back(t[i]);
+        ampValues_.push_back(a);
     }
+    const std::size_t m = ampValues_.size();
+    if (m < 2) return;
+    // Praat's shimmer denominator averages every tier point except the last.
+    double ampSum = 0.0;
+    for (std::size_t k = 0; k + 1 < m; ++k) ampSum += ampValues_[k];
+    const double meanAmp = ampSum / static_cast<double>(m - 1);
 
-    // Shimmer: local, local dB, apq3, apq5, apq11
-    double shimSum = 0.0, shimDbSum = 0.0;
-    int shimN = 0;
-    for (std::size_t i = 1; i < count; ++i) {
-        const double a1 = amplitudes_[i - 1], a2 = amplitudes_[i];
-        if (a1 > 0.0 && a2 > 0.0 && ok(period(i)) && withinFactor(a1, a2, maxAF)) {
-            shimSum += std::abs(a1 - a2);
-            shimDbSum += std::abs(20.0 * std::log10(a2 / a1));
-            ++shimN;
+    // `points` consecutive tier points: every gap in range, every neighbour pair within maxAF.
+    auto pointsUsable = [&](std::size_t first, std::size_t points) {
+        for (std::size_t k = 1; k < points; ++k) {
+            if (!inRange(ampTimes_[first + k] - ampTimes_[first + k - 1])) return false;
+            if (!withinFactor(ampValues_[first + k - 1], ampValues_[first + k], maxAF)) return false;
         }
-    }
+        return true;
+    };
     auto apq = [&](std::size_t points, double* result) {
         double sum = 0.0;
         int num = 0;
-        for (std::size_t end = points - 1; end < count; ++end) {
-            const std::size_t first = end + 1 - points;
-            bool valid = true;
+        for (std::size_t first = 0; first + points <= m; ++first) {
+            if (!pointsUsable(first, points)) continue;
             double mean = 0.0;
-            for (std::size_t j = first; j <= end && valid; ++j) {
-                valid = amplitudes_[j] > 0.0 &&
-                        (j == first || (ok(period(j)) && withinFactor(amplitudes_[j - 1], amplitudes_[j], maxAF)));
-                mean += amplitudes_[j];
-            }
-            if (!valid) continue;
+            for (std::size_t k = 0; k < points; ++k) mean += ampValues_[first + k];
             mean /= static_cast<double>(points);
-            sum += std::abs(amplitudes_[first + points / 2] - mean);
+            sum += std::abs(ampValues_[first + points / 2] - mean);
             ++num;
         }
-        *result = num > 0 ? sum / num : -1.0;
-        return num > 0;
+        if (num == 0) return false;
+        *result = sum / num / meanAmp;
+        return true;
     };
 
-    if (localN == 0 || rapN == 0 || ppqN == 0 || ampN == 0 || shimN == 0) return;
-    const double meanAmp = ampSum / ampN;
+    double shimSum = 0.0, shimDbSum = 0.0;
+    int shimN = 0;
+    for (std::size_t first = 0; first + 1 < m; ++first) {
+        if (!pointsUsable(first, 2)) continue;
+        const double a1 = ampValues_[first], a2 = ampValues_[first + 1];
+        shimSum += std::abs(a1 - a2);
+        shimDbSum += std::abs(std::log10(a1 / a2));
+        ++shimN;
+    }
+
     double apq3 = 0.0, apq5 = 0.0, apq11 = 0.0;
+    if (localN == 0 || rapN == 0 || ppqN == 0 || shimN == 0) return;
     if (!apq(3, &apq3) || !apq(5, &apq5) || !apq(11, &apq11)) return;
 
     out.jitterAbsSec = (localSum / localN) / sampleRate_;
@@ -430,10 +420,10 @@ void VoiceAnalyzer::computePerturbation(const float* buf, std::size_t n, VoiceFe
     out.rap = (rapSum / rapN) / meanPeriod;
     out.ppq5 = (ppqSum / ppqN) / meanPeriod;
     out.shimmerLocal = (shimSum / shimN) / meanAmp;
-    out.shimmerDb = shimDbSum / shimN;
-    out.apq3 = apq3 / meanAmp;
-    out.apq5 = apq5 / meanAmp;
-    out.apq11 = apq11 / meanAmp;
+    out.shimmerDb = 20.0 * shimDbSum / shimN;
+    out.apq3 = apq3;
+    out.apq5 = apq5;
+    out.apq11 = apq11;
     out.valid = true;  // provisional; analyze() applies the duration requirements
 }
 
@@ -441,8 +431,7 @@ VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
     VoiceFeatures out;
     frames_.clear();
     pulses_.clear();
-    pulseChain_.clear();
-    nextChain_ = 0;
+    addedRight_ = -std::numeric_limits<double>::infinity();
     if (n < static_cast<std::size_t>(frameLength_ + hop_)) return out;
 
     // Remove DC and find the global peak (the silence threshold is relative to it).
@@ -495,9 +484,11 @@ VoiceFeatures VoiceAnalyzer::analyze(const float* samples, std::size_t n) {
         while (j + 1 < numFrames && frames_[j + 1].voiced) ++j;
         const double tleft = std::max(0.0, static_cast<double>(frames_[i].center) - halfHop);
         const double tright = std::min(static_cast<double>(n - 1), static_cast<double>(frames_[j].center) + halfHop);
-        trackPulses(buf, n, tleft, tright);
+        trackPulses(buf, n, tleft, tright, globalPeak);
         i = j + 1;
     }
+    std::sort(pulses_.begin(), pulses_.end());
+    pulses_.erase(std::unique(pulses_.begin(), pulses_.end()), pulses_.end());
 
     computePerturbation(buf, n, out);
     out.valid = out.valid && out.voicedSec >= config_.minVoicedSec && out.numPeriods >= config_.minPeriods;

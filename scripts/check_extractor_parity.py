@@ -55,18 +55,25 @@ def main() -> int:
     parser.add_argument("--out", default=str(ROOT / "results" / "extractor_parity.json"))
     args = parser.parse_args()
 
-    grid = list(itertools.product([110.0, 210.0], [0.3, 1.0, 2.0], [2.0, 6.0], [200.0, 25.0, 15.0]))
+    # Regular: Gaussian jitter and shimmer. Irregular: occasional 1.45x cycles and/or a 200 ms voice break,
+    # which exercise Praat's period-factor rules and the pulse search near stretch edges.
+    regular = [("regular", f0, j, s, h, 0.0, 0.0) for f0, j, s, h in
+               itertools.product([110.0, 210.0], [0.3, 1.0, 2.0], [2.0, 6.0], [200.0, 25.0, 15.0])]
+    irregular = [("irregular", f0, 1.0, 4.0, h, glitch, gap) for f0, (glitch, gap), h in
+                 itertools.product([110.0, 210.0], [(0.05, 0.0), (0.15, 0.0), (0.0, 0.2), (0.1, 0.2)], [200.0, 20.0])]
     cases = []
     with tempfile.TemporaryDirectory() as tmp:
-        for i, (f0, jitter, shimmer, hnr) in enumerate(grid):
+        for i, (group, f0, jitter, shimmer, hnr, glitch, gap) in enumerate(regular + irregular):
             wav = Path(tmp) / f"case{i:02d}.wav"
             truth = run_json([args.bin, "synth", "--out", str(wav), "--f0", str(f0), "--jitter", str(jitter),
-                              "--shimmer", str(shimmer), "--hnr", str(hnr), "--dur", "3", "--seed", str(100 + i)])
+                              "--shimmer", str(shimmer), "--hnr", str(hnr), "--glitch", str(glitch),
+                              "--gap", str(gap), "--dur", "3", "--seed", str(100 + i)])
             ours = run_json([args.bin, "analyze", str(wav), "--json"])
             praat = praat_voice_report(wav)
             cases.append({
+                "group": group,
                 "spec": {"f0_hz": f0, "jitter_pct_sd": jitter, "shimmer_pct_sd": shimmer,
-                         "hnr_db": None if hnr >= 100 else hnr},
+                         "hnr_db": None if hnr >= 100 else hnr, "glitch_prob": glitch, "gap_sec": gap},
                 "source_truth": {"jitter_local": truth["true_jitter_local"],
                                  "shimmer_local": truth["true_shimmer_local"]},
                 "voxpath": {**ours["features"], "f0_mean_hz": ours["f0_mean_hz"], "valid": ours["valid"]},
@@ -74,24 +81,29 @@ def main() -> int:
             })
 
     summary = {}
-    for column in PRAAT_REPORT:
-        ours = np.array([c["voxpath"][column] for c in cases])
-        ref = np.array([c["praat"][column] for c in cases])
-        if column == "HNR":
-            err = np.abs(ours - ref)  # dB: absolute difference
-            summary[column] = {"median_abs_diff_db": float(np.median(err)), "max_abs_diff_db": float(np.max(err))}
-        else:
-            rel = np.abs(ours - ref) / np.abs(ref)
-            summary[column] = {"median_rel_err": float(np.median(rel)), "max_rel_err": float(np.max(rel))}
-        summary[column]["pearson_r"] = float(np.corrcoef(ours, ref)[0, 1])
+    for group in ("regular", "irregular"):
+        subset = [c for c in cases if c["group"] == group]
+        summary[group] = {"n_cases": len(subset)}
+        for column in PRAAT_REPORT:
+            ours = np.array([c["voxpath"][column] for c in subset])
+            ref = np.array([c["praat"][column] for c in subset])
+            if column == "HNR":
+                err = np.abs(ours - ref)  # dB: absolute difference
+                stats = {"median_abs_diff_db": float(np.median(err)), "max_abs_diff_db": float(np.max(err))}
+            else:
+                rel = np.abs(ours - ref) / np.abs(ref)
+                stats = {"median_rel_err": float(np.median(rel)), "max_rel_err": float(np.max(rel))}
+            stats["pearson_r"] = float(np.corrcoef(ours, ref)[0, 1])
+            summary[group][column] = stats
 
-    print(f"{len(cases)} synthetic vowels (F0 x jitter x shimmer x noise), VoxPath C++ vs Praat voice report")
-    print(f"{'feature':18s} {'median err':>11s} {'max err':>9s} {'pearson r':>10s}")
-    for column, s in summary.items():
-        if column == "HNR":
-            print(f"{column:18s} {s['median_abs_diff_db']:8.2f} dB {s['max_abs_diff_db']:6.2f} dB {s['pearson_r']:10.4f}")
-        else:
-            print(f"{column:18s} {100 * s['median_rel_err']:10.2f}% {100 * s['max_rel_err']:8.2f}% {s['pearson_r']:10.4f}")
+        print(f"\n{group}: {len(subset)} synthetic vowels, VoxPath C++ vs Praat voice report")
+        print(f"{'feature':18s} {'median err':>11s} {'max err':>9s} {'pearson r':>10s}")
+        for column in PRAAT_REPORT:
+            s = summary[group][column]
+            if column == "HNR":
+                print(f"{column:18s} {s['median_abs_diff_db']:8.2f} dB {s['max_abs_diff_db']:6.2f} dB {s['pearson_r']:10.4f}")
+            else:
+                print(f"{column:18s} {100 * s['median_rel_err']:10.2f}% {100 * s['max_rel_err']:8.2f}% {s['pearson_r']:10.4f}")
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

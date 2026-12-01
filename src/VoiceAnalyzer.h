@@ -114,16 +114,11 @@ private:
         double strength = 0.0;  // r of the chosen candidate
     };
 
-    struct TrackedPulse {
-        double time;  // samples
-        bool gap;     // a cycle was skipped between this pulse and the previous one found
-    };
-
     void frameCandidates(const float* buf, double globalPeak, Frame& frame);
     void choosePitchPath();
-    void trackPulses(const float* buf, std::size_t n, double tleft, double tright);
+    void trackPulses(const float* buf, std::size_t n, double tleft, double tright, double globalPeak);
     double findMaximumCorrelation(const float* buf, std::size_t n, double t1, double period, double tmin2,
-                                  double tmax2, double* tout);
+                                  double tmax2, double* tout, double* peak) const;
     double periodAt(double position) const;
     double hannWindowedRms(const float* buf, std::size_t n, double t, double left, double right) const;
     void computePerturbation(const float* buf, std::size_t n, VoiceFeatures& out);
@@ -143,13 +138,10 @@ private:
 
     std::vector<float> buffer_;
     std::vector<Frame> frames_;
-    std::vector<double> pulses_;
-    std::vector<int> pulseChain_;   // pulses with equal ids form one unbroken chain
-    std::vector<double> amplitudes_;
-    std::vector<double> correlation_;
-    std::vector<TrackedPulse> backward_;
-    std::vector<TrackedPulse> forward_;
-    int nextChain_ = 0;
+    std::vector<double> pulses_;     // glottal pulse times (samples), sorted
+    std::vector<double> ampTimes_;   // amplitude tier: one point per usable period
+    std::vector<double> ampValues_;
+    double addedRight_ = 0.0;        // last pulse added going forward (Praat's addedRight)
 };
 
 } // namespace VoxPath

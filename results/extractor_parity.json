@@ -16,78 +16,137 @@
     ]
   },
   "summary": {
-    "MDVP:Jitter(%)": {
-      "median_rel_err": 0.001242384672092426,
-      "max_rel_err": 0.00600051176470596,
-      "pearson_r": 0.9999929043947479
+    "regular": {
+      "n_cases": 36,
+      "MDVP:Jitter(%)": {
+        "median_rel_err": 0.0004223405882484573,
+        "max_rel_err": 0.0029703788819876475,
+        "pearson_r": 0.9999997035975611
+      },
+      "MDVP:RAP": {
+        "median_rel_err": 0.0008305285726269764,
+        "max_rel_err": 0.006127490666666599,
+        "pearson_r": 0.9999987749412131
+      },
+      "MDVP:PPQ": {
+        "median_rel_err": 0.0005242085664911389,
+        "max_rel_err": 0.004050035714285642,
+        "pearson_r": 0.9999995720669435
+      },
+      "MDVP:Shimmer": {
+        "median_rel_err": 6.11240959513867e-05,
+        "max_rel_err": 0.00036935681024437045,
+        "pearson_r": 0.999999965395064
+      },
+      "MDVP:Shimmer(dB)": {
+        "median_rel_err": 0.00044032660385526153,
+        "max_rel_err": 0.0021352672413792614,
+        "pearson_r": 0.999999216380679
+      },
+      "Shimmer:APQ3": {
+        "median_rel_err": 8.706638867614247e-05,
+        "max_rel_err": 0.00033775379996253175,
+        "pearson_r": 0.9999999580044792
+      },
+      "Shimmer:APQ5": {
+        "median_rel_err": 7.669856459323812e-05,
+        "max_rel_err": 0.00029084288604190936,
+        "pearson_r": 0.9999999617978902
+      },
+      "MDVP:APQ": {
+        "median_rel_err": 9.017544394342074e-05,
+        "max_rel_err": 0.0003899699183499075,
+        "pearson_r": 0.999999963167316
+      },
+      "NHR": {
+        "median_rel_err": 0.0005231547297260769,
+        "max_rel_err": 0.0023366786238383885,
+        "pearson_r": 0.9999995393468807
+      },
+      "HNR": {
+        "median_abs_diff_db": 0.004766499999999674,
+        "max_abs_diff_db": 0.024205500000000768,
+        "pearson_r": 0.9999992438184899
+      }
     },
-    "MDVP:RAP": {
-      "median_rel_err": 0.0014983903401545643,
-      "max_rel_err": 0.006596627272727377,
-      "pearson_r": 0.9999924628521981
-    },
-    "MDVP:PPQ": {
-      "median_rel_err": 0.0017605312906108952,
-      "max_rel_err": 0.00821999206349207,
-      "pearson_r": 0.999990487768479
-    },
-    "MDVP:Shimmer": {
-      "median_rel_err": 0.0013155705889542641,
-      "max_rel_err": 0.008561138753526723,
-      "pearson_r": 0.9999821916309113
-    },
-    "MDVP:Shimmer(dB)": {
-      "median_rel_err": 0.0015678564511711,
-      "max_rel_err": 0.00822953755522828,
-      "pearson_r": 0.9999836994667856
-    },
-    "Shimmer:APQ3": {
-      "median_rel_err": 0.001257521855079051,
-      "max_rel_err": 0.006067067307692188,
-      "pearson_r": 0.9999905293953032
-    },
-    "Shimmer:APQ5": {
-      "median_rel_err": 0.0008384977116919741,
-      "max_rel_err": 0.005146569565217409,
-      "pearson_r": 0.9999916794948409
-    },
-    "MDVP:APQ": {
-      "median_rel_err": 0.0008482598886093818,
-      "max_rel_err": 0.004252079368293302,
-      "pearson_r": 0.9999929610497874
-    },
-    "NHR": {
-      "median_rel_err": 0.0005231547297260769,
-      "max_rel_err": 0.0023366786238383885,
-      "pearson_r": 0.9999995393468807
-    },
-    "HNR": {
-      "median_abs_diff_db": 0.004766499999999674,
-      "max_abs_diff_db": 0.024205500000000768,
-      "pearson_r": 0.9999992438184899
+    "irregular": {
+      "n_cases": 16,
+      "MDVP:Jitter(%)": {
+        "median_rel_err": 0.0005255595593612561,
+        "max_rel_err": 0.018555807264329174,
+        "pearson_r": 0.9999413267536361
+      },
+      "MDVP:RAP": {
+        "median_rel_err": 0.001101561617100399,
+        "max_rel_err": 0.012423145902241885,
+        "pearson_r": 0.9999540898111369
+      },
+      "MDVP:PPQ": {
+        "median_rel_err": 0.0008362107698089913,
+        "max_rel_err": 0.021476685490877636,
+        "pearson_r": 0.9998898858054164
+      },
+      "MDVP:Shimmer": {
+        "median_rel_err": 0.00047250351042752055,
+        "max_rel_err": 0.023750416533162406,
+        "pearson_r": 0.9996090145448291
+      },
+      "MDVP:Shimmer(dB)": {
+        "median_rel_err": 0.001628592328207252,
+        "max_rel_err": 0.035774228365384596,
+        "pearson_r": 0.9991585164602282
+      },
+      "Shimmer:APQ3": {
+        "median_rel_err": 0.00033872489910678457,
+        "max_rel_err": 0.04037945586708221,
+        "pearson_r": 0.9991117575601701
+      },
+      "Shimmer:APQ5": {
+        "median_rel_err": 0.001237528251807569,
+        "max_rel_err": 0.0946579169139465,
+        "pearson_r": 0.9963729082379509
+      },
+      "MDVP:APQ": {
+        "median_rel_err": 0.0006313395231975443,
+        "max_rel_err": 0.1576499511186313,
+        "pearson_r": 0.9904029861615621
+      },
+      "NHR": {
+        "median_rel_err": 0.0021199030006527615,
+        "max_rel_err": 0.22122019294117634,
+        "pearson_r": 0.9999476659085555
+      },
+      "HNR": {
+        "median_abs_diff_db": 0.005232414999999602,
+        "max_abs_diff_db": 0.14613540000000214,
+        "pearson_r": 0.9999482671974668
+      }
     }
   },
   "cases": [
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00341925191,
         "shimmer_local": 0.0215987367
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00168979913,
-        "MDVP:RAP": 0.000832936319,
-        "MDVP:PPQ": 0.00124964281,
-        "MDVP:Shimmer": 0.0228252579,
-        "MDVP:Shimmer(dB)": 0.198372439,
-        "Shimmer:APQ3": 0.013149309,
-        "Shimmer:APQ5": 0.0146165257,
-        "MDVP:APQ": 0.0157357063,
+        "MDVP:Jitter(%)": 0.0016966894,
+        "MDVP:RAP": 0.000831967802,
+        "MDVP:PPQ": 0.00125784718,
+        "MDVP:Shimmer": 0.0227876827,
+        "MDVP:Shimmer(dB)": 0.198054612,
+        "Shimmer:APQ3": 0.0131169194,
+        "Shimmer:APQ5": 0.0145710185,
+        "MDVP:APQ": 0.0156912543,
         "NHR": 0.00425764965,
         "HNR": 25.7814846,
         "f0_mean_hz": 110.0174,
@@ -108,25 +167,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00341231703,
         "shimmer_local": 0.0213683679
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00180662889,
-        "MDVP:RAP": 0.000890287512,
-        "MDVP:PPQ": 0.00141573674,
-        "MDVP:Shimmer": 0.0232651774,
-        "MDVP:Shimmer(dB)": 0.202394247,
-        "Shimmer:APQ3": 0.013322345,
-        "Shimmer:APQ5": 0.0148352906,
-        "MDVP:APQ": 0.0156669784,
+        "MDVP:Jitter(%)": 0.00180246343,
+        "MDVP:RAP": 0.00088781066,
+        "MDVP:PPQ": 0.00141149643,
+        "MDVP:Shimmer": 0.0232027322,
+        "MDVP:Shimmer(dB)": 0.201842681,
+        "Shimmer:APQ3": 0.0133227585,
+        "Shimmer:APQ5": 0.0148256868,
+        "MDVP:APQ": 0.0156499874,
         "NHR": 0.00573965255,
         "HNR": 24.1782055,
         "f0_mean_hz": 109.9983,
@@ -147,25 +209,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00332365708,
         "shimmer_local": 0.0226326845
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0017609034,
-        "MDVP:RAP": 0.000857619685,
-        "MDVP:PPQ": 0.0012971611,
-        "MDVP:Shimmer": 0.0272483453,
-        "MDVP:Shimmer(dB)": 0.236929253,
-        "Shimmer:APQ3": 0.0156727359,
-        "Shimmer:APQ5": 0.0174298342,
-        "MDVP:APQ": 0.0181181114,
+        "MDVP:Jitter(%)": 0.00175625319,
+        "MDVP:RAP": 0.000855711871,
+        "MDVP:PPQ": 0.00129337958,
+        "MDVP:Shimmer": 0.0272534639,
+        "MDVP:Shimmer(dB)": 0.236941054,
+        "Shimmer:APQ3": 0.0156508666,
+        "Shimmer:APQ5": 0.017423952,
+        "MDVP:APQ": 0.018147679,
         "NHR": 0.033161629,
         "HNR": 14.8590536,
         "f0_mean_hz": 109.9796,
@@ -186,25 +251,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00351371403,
         "shimmer_local": 0.0678451024
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00166264875,
-        "MDVP:RAP": 0.000805106945,
-        "MDVP:PPQ": 0.00120646786,
-        "MDVP:Shimmer": 0.0701398849,
-        "MDVP:Shimmer(dB)": 0.610222697,
-        "Shimmer:APQ3": 0.040637102,
-        "Shimmer:APQ5": 0.044379361,
-        "MDVP:APQ": 0.0484353416,
+        "MDVP:Jitter(%)": 0.00166458951,
+        "MDVP:RAP": 0.000802752213,
+        "MDVP:PPQ": 0.00121022144,
+        "MDVP:Shimmer": 0.0704211593,
+        "MDVP:Shimmer(dB)": 0.612333357,
+        "Shimmer:APQ3": 0.0407234654,
+        "Shimmer:APQ5": 0.0443417579,
+        "MDVP:APQ": 0.0484283939,
         "NHR": 0.0121755162,
         "HNR": 21.1327686,
         "f0_mean_hz": 109.9746,
@@ -225,25 +293,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.003399058,
         "shimmer_local": 0.0687660936
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00179919356,
-        "MDVP:RAP": 0.000868109171,
-        "MDVP:PPQ": 0.00133472017,
-        "MDVP:Shimmer": 0.0704004616,
-        "MDVP:Shimmer(dB)": 0.614969015,
-        "Shimmer:APQ3": 0.040687684,
-        "Shimmer:APQ5": 0.04265083,
-        "MDVP:APQ": 0.0450760536,
+        "MDVP:Jitter(%)": 0.00180067879,
+        "MDVP:RAP": 0.000865678012,
+        "MDVP:PPQ": 0.00133797794,
+        "MDVP:Shimmer": 0.0702135116,
+        "MDVP:Shimmer(dB)": 0.613265932,
+        "Shimmer:APQ3": 0.0406593718,
+        "Shimmer:APQ5": 0.0426198915,
+        "MDVP:APQ": 0.0450867042,
         "NHR": 0.0122373383,
         "HNR": 20.9918995,
         "f0_mean_hz": 110.0036,
@@ -264,25 +335,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00353326566,
         "shimmer_local": 0.0700816425
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00187982176,
-        "MDVP:RAP": 0.000924816355,
-        "MDVP:PPQ": 0.00140223163,
-        "MDVP:Shimmer": 0.0709630996,
-        "MDVP:Shimmer(dB)": 0.618774414,
-        "Shimmer:APQ3": 0.0401426777,
-        "Shimmer:APQ5": 0.0447892323,
-        "MDVP:APQ": 0.0486176908,
+        "MDVP:Jitter(%)": 0.00188018393,
+        "MDVP:RAP": 0.00092311739,
+        "MDVP:PPQ": 0.00140230067,
+        "MDVP:Shimmer": 0.0710100159,
+        "MDVP:Shimmer(dB)": 0.619420588,
+        "Shimmer:APQ3": 0.0401971899,
+        "Shimmer:APQ5": 0.0447142459,
+        "MDVP:APQ": 0.0485210903,
         "NHR": 0.0368432365,
         "HNR": 14.709609,
         "f0_mean_hz": 110.0074,
@@ -303,25 +377,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0110060986,
         "shimmer_local": 0.0235364307
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00531236921,
-        "MDVP:RAP": 0.00256708753,
-        "MDVP:PPQ": 0.00383746624,
-        "MDVP:Shimmer": 0.0272053517,
-        "MDVP:Shimmer(dB)": 0.236621797,
-        "Shimmer:APQ3": 0.0157297347,
-        "Shimmer:APQ5": 0.0175586287,
-        "MDVP:APQ": 0.0171717983,
+        "MDVP:Jitter(%)": 0.00533596706,
+        "MDVP:RAP": 0.00258351257,
+        "MDVP:PPQ": 0.00382807688,
+        "MDVP:Shimmer": 0.0271300487,
+        "MDVP:Shimmer(dB)": 0.235958308,
+        "Shimmer:APQ3": 0.0157217067,
+        "Shimmer:APQ5": 0.0175438803,
+        "MDVP:APQ": 0.0171830468,
         "NHR": 0.0144575806,
         "HNR": 21.1746387,
         "f0_mean_hz": 109.9517,
@@ -342,25 +419,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.01010461,
         "shimmer_local": 0.0225411181
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00515698595,
-        "MDVP:RAP": 0.00244347705,
-        "MDVP:PPQ": 0.00378969684,
-        "MDVP:Shimmer": 0.0268367734,
-        "MDVP:Shimmer(dB)": 0.2328448,
-        "Shimmer:APQ3": 0.0156859066,
-        "Shimmer:APQ5": 0.0170251951,
-        "MDVP:APQ": 0.0180863403,
+        "MDVP:Jitter(%)": 0.00515612122,
+        "MDVP:RAP": 0.002440718,
+        "MDVP:PPQ": 0.00379785453,
+        "MDVP:Shimmer": 0.0267944336,
+        "MDVP:Shimmer(dB)": 0.232495382,
+        "Shimmer:APQ3": 0.0156789329,
+        "Shimmer:APQ5": 0.0169827044,
+        "MDVP:APQ": 0.0180926267,
         "NHR": 0.0151239494,
         "HNR": 20.0970592,
         "f0_mean_hz": 109.9301,
@@ -381,25 +461,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0109557821,
         "shimmer_local": 0.0227091914
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00544930948,
-        "MDVP:RAP": 0.00264420803,
-        "MDVP:PPQ": 0.00404728763,
-        "MDVP:Shimmer": 0.0294263307,
-        "MDVP:Shimmer(dB)": 0.25584951,
-        "Shimmer:APQ3": 0.0170551501,
-        "Shimmer:APQ5": 0.0187931582,
-        "MDVP:APQ": 0.0191542599,
+        "MDVP:Jitter(%)": 0.00545621896,
+        "MDVP:RAP": 0.00264340476,
+        "MDVP:PPQ": 0.00404514046,
+        "MDVP:Shimmer": 0.0294091739,
+        "MDVP:Shimmer(dB)": 0.255715519,
+        "Shimmer:APQ3": 0.0170123409,
+        "Shimmer:APQ5": 0.0187937208,
+        "MDVP:APQ": 0.0190879125,
         "NHR": 0.0449690521,
         "HNR": 13.6594172,
         "f0_mean_hz": 109.9059,
@@ -420,25 +503,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0124217901,
         "shimmer_local": 0.0670224892
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0063464609,
-        "MDVP:RAP": 0.00302415132,
-        "MDVP:PPQ": 0.00467703817,
-        "MDVP:Shimmer": 0.0690288022,
-        "MDVP:Shimmer(dB)": 0.599464774,
-        "Shimmer:APQ3": 0.0399398841,
-        "Shimmer:APQ5": 0.0457855426,
-        "MDVP:APQ": 0.0467812642,
+        "MDVP:Jitter(%)": 0.00637282617,
+        "MDVP:RAP": 0.0030206393,
+        "MDVP:PPQ": 0.00469090184,
+        "MDVP:Shimmer": 0.0692902729,
+        "MDVP:Shimmer(dB)": 0.601664722,
+        "Shimmer:APQ3": 0.0399436541,
+        "Shimmer:APQ5": 0.0458790101,
+        "MDVP:APQ": 0.0466867611,
         "NHR": 0.0232330114,
         "HNR": 18.4239941,
         "f0_mean_hz": 110.1068,
@@ -459,25 +545,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0110601477,
         "shimmer_local": 0.0716974733
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00512822252,
-        "MDVP:RAP": 0.0025001904,
-        "MDVP:PPQ": 0.0036593955,
-        "MDVP:Shimmer": 0.078035444,
-        "MDVP:Shimmer(dB)": 0.678448439,
-        "Shimmer:APQ3": 0.0463243462,
-        "Shimmer:APQ5": 0.0464063324,
-        "MDVP:APQ": 0.0492501147,
+        "MDVP:Jitter(%)": 0.00512070535,
+        "MDVP:RAP": 0.00249920483,
+        "MDVP:PPQ": 0.00365275797,
+        "MDVP:Shimmer": 0.0780621246,
+        "MDVP:Shimmer(dB)": 0.678786099,
+        "Shimmer:APQ3": 0.0462171398,
+        "Shimmer:APQ5": 0.046479132,
+        "MDVP:APQ": 0.0491129793,
         "NHR": 0.0215365943,
         "HNR": 18.8182697,
         "f0_mean_hz": 110.0408,
@@ -498,25 +587,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0106461254,
         "shimmer_local": 0.0700904632
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00528558576,
-        "MDVP:RAP": 0.00250633596,
-        "MDVP:PPQ": 0.00391476043,
-        "MDVP:Shimmer": 0.0751975179,
-        "MDVP:Shimmer(dB)": 0.6563555,
-        "Shimmer:APQ3": 0.043549791,
-        "Shimmer:APQ5": 0.0456739217,
-        "MDVP:APQ": 0.0493646935,
+        "MDVP:Jitter(%)": 0.00527731096,
+        "MDVP:RAP": 0.00250911922,
+        "MDVP:PPQ": 0.00391792459,
+        "MDVP:Shimmer": 0.0751041248,
+        "MDVP:Shimmer(dB)": 0.655937135,
+        "Shimmer:APQ3": 0.0436118171,
+        "Shimmer:APQ5": 0.0457127243,
+        "MDVP:APQ": 0.0493077636,
         "NHR": 0.0480436794,
         "HNR": 13.5598345,
         "f0_mean_hz": 110.0497,
@@ -537,25 +629,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0234626697,
         "shimmer_local": 0.0220954267
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0117814643,
-        "MDVP:RAP": 0.00553021533,
-        "MDVP:PPQ": 0.0083643645,
-        "MDVP:Shimmer": 0.0391939431,
-        "MDVP:Shimmer(dB)": 0.340061069,
-        "Shimmer:APQ3": 0.0231210869,
-        "Shimmer:APQ5": 0.0240027253,
-        "MDVP:APQ": 0.024178572,
+        "MDVP:Jitter(%)": 0.0118102515,
+        "MDVP:RAP": 0.00550310872,
+        "MDVP:PPQ": 0.00842058845,
+        "MDVP:Shimmer": 0.0391942151,
+        "MDVP:Shimmer(dB)": 0.340025753,
+        "Shimmer:APQ3": 0.0230335593,
+        "Shimmer:APQ5": 0.0240270104,
+        "MDVP:APQ": 0.0241345074,
         "NHR": 0.0620272495,
         "HNR": 14.821661,
         "f0_mean_hz": 110.1787,
@@ -576,25 +671,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0240041468,
         "shimmer_local": 0.0219075023
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0120896166,
-        "MDVP:RAP": 0.00573216146,
-        "MDVP:PPQ": 0.00910380017,
-        "MDVP:Shimmer": 0.0359609686,
-        "MDVP:Shimmer(dB)": 0.312125802,
-        "Shimmer:APQ3": 0.0206789523,
-        "Shimmer:APQ5": 0.0228886399,
-        "MDVP:APQ": 0.0233672522,
+        "MDVP:Jitter(%)": 0.0120740151,
+        "MDVP:RAP": 0.00572358118,
+        "MDVP:PPQ": 0.00911605172,
+        "MDVP:Shimmer": 0.0362385511,
+        "MDVP:Shimmer(dB)": 0.314471871,
+        "Shimmer:APQ3": 0.0207721815,
+        "Shimmer:APQ5": 0.0228494518,
+        "MDVP:APQ": 0.0232852343,
         "NHR": 0.0717398599,
         "HNR": 13.8887119,
         "f0_mean_hz": 110.127,
@@ -615,25 +713,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0221175608,
         "shimmer_local": 0.0206687729
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0112559004,
-        "MDVP:RAP": 0.00535365939,
-        "MDVP:PPQ": 0.00824251305,
-        "MDVP:Shimmer": 0.0366065875,
-        "MDVP:Shimmer(dB)": 0.31822136,
-        "Shimmer:APQ3": 0.0214739647,
-        "Shimmer:APQ5": 0.0231183711,
-        "MDVP:APQ": 0.0239598751,
+        "MDVP:Jitter(%)": 0.0113096796,
+        "MDVP:RAP": 0.00535449712,
+        "MDVP:PPQ": 0.00823342521,
+        "MDVP:Shimmer": 0.0367435291,
+        "MDVP:Shimmer(dB)": 0.319443703,
+        "Shimmer:APQ3": 0.0215300955,
+        "Shimmer:APQ5": 0.022999458,
+        "MDVP:APQ": 0.0239821486,
         "NHR": 0.0941934437,
         "HNR": 11.1841774,
         "f0_mean_hz": 110.2458,
@@ -654,25 +755,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0235302197,
         "shimmer_local": 0.0706776453
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0114877056,
-        "MDVP:RAP": 0.00567220757,
-        "MDVP:PPQ": 0.00849195477,
-        "MDVP:Shimmer": 0.0770858079,
-        "MDVP:Shimmer(dB)": 0.669609785,
-        "Shimmer:APQ3": 0.0460291989,
-        "Shimmer:APQ5": 0.0476528332,
-        "MDVP:APQ": 0.0491555259,
+        "MDVP:Jitter(%)": 0.0114850905,
+        "MDVP:RAP": 0.00567651493,
+        "MDVP:PPQ": 0.00851388462,
+        "MDVP:Shimmer": 0.0772235766,
+        "MDVP:Shimmer(dB)": 0.670715332,
+        "Shimmer:APQ3": 0.0461065583,
+        "Shimmer:APQ5": 0.0475500934,
+        "MDVP:APQ": 0.0490623899,
         "NHR": 0.06720341,
         "HNR": 14.462472,
         "f0_mean_hz": 110.0965,
@@ -693,25 +797,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0235294162,
         "shimmer_local": 0.0685838406
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0118234884,
-        "MDVP:RAP": 0.00555898482,
-        "MDVP:PPQ": 0.00839341618,
-        "MDVP:Shimmer": 0.0773124024,
-        "MDVP:Shimmer(dB)": 0.673412144,
-        "Shimmer:APQ3": 0.045482371,
-        "Shimmer:APQ5": 0.0467596911,
-        "MDVP:APQ": 0.0491799898,
+        "MDVP:Jitter(%)": 0.011845638,
+        "MDVP:RAP": 0.00557457004,
+        "MDVP:PPQ": 0.00837102067,
+        "MDVP:Shimmer": 0.0779787526,
+        "MDVP:Shimmer(dB)": 0.679170787,
+        "Shimmer:APQ3": 0.0457645357,
+        "Shimmer:APQ5": 0.0467388704,
+        "MDVP:APQ": 0.0493916199,
         "NHR": 0.0722199082,
         "HNR": 13.8153667,
         "f0_mean_hz": 110.1278,
@@ -732,25 +839,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 110.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0225372561,
         "shimmer_local": 0.0662826034
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0109956134,
-        "MDVP:RAP": 0.00536765298,
-        "MDVP:PPQ": 0.00847453158,
-        "MDVP:Shimmer": 0.0715596303,
-        "MDVP:Shimmer(dB)": 0.622695744,
-        "Shimmer:APQ3": 0.0416549705,
-        "Shimmer:APQ5": 0.0445890054,
-        "MDVP:APQ": 0.0467518046,
+        "MDVP:Jitter(%)": 0.0110437777,
+        "MDVP:RAP": 0.00537865749,
+        "MDVP:PPQ": 0.00845909771,
+        "MDVP:Shimmer": 0.0719543695,
+        "MDVP:Shimmer(dB)": 0.626119018,
+        "Shimmer:APQ3": 0.0417737551,
+        "Shimmer:APQ5": 0.0443909802,
+        "MDVP:APQ": 0.046739012,
         "NHR": 0.0942652375,
         "HNR": 11.158411,
         "f0_mean_hz": 109.9153,
@@ -771,25 +881,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00339211848,
         "shimmer_local": 0.0236470627
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00156795362,
-        "MDVP:RAP": 0.000722260331,
-        "MDVP:PPQ": 0.00112436339,
-        "MDVP:Shimmer": 0.0291499235,
-        "MDVP:Shimmer(dB)": 0.253431976,
-        "Shimmer:APQ3": 0.0172228348,
-        "Shimmer:APQ5": 0.0175980702,
-        "MDVP:APQ": 0.0184285566,
+        "MDVP:Jitter(%)": 0.00156721449,
+        "MDVP:RAP": 0.000721135526,
+        "MDVP:PPQ": 0.00112453604,
+        "MDVP:Shimmer": 0.0291043445,
+        "MDVP:Shimmer(dB)": 0.253035575,
+        "Shimmer:APQ3": 0.0172115322,
+        "Shimmer:APQ5": 0.017598642,
+        "MDVP:APQ": 0.0184039269,
         "NHR": 0.0016543509,
         "HNR": 29.6417103,
         "f0_mean_hz": 210.0595,
@@ -810,25 +923,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00340744706,
         "shimmer_local": 0.0228935775
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.001659706,
-        "MDVP:RAP": 0.000809933699,
-        "MDVP:PPQ": 0.00123861793,
-        "MDVP:Shimmer": 0.0281448048,
-        "MDVP:Shimmer(dB)": 0.244624302,
-        "Shimmer:APQ3": 0.016647581,
-        "Shimmer:APQ5": 0.0174682774,
-        "MDVP:APQ": 0.0178767126,
+        "MDVP:Jitter(%)": 0.0016608726,
+        "MDVP:RAP": 0.000809900288,
+        "MDVP:PPQ": 0.00123935647,
+        "MDVP:Shimmer": 0.0281750783,
+        "MDVP:Shimmer(dB)": 0.244890526,
+        "Shimmer:APQ3": 0.016646564,
+        "Shimmer:APQ5": 0.0174808409,
+        "MDVP:APQ": 0.0179256517,
         "NHR": 0.00476191984,
         "HNR": 23.3906136,
         "f0_mean_hz": 210.0158,
@@ -849,25 +965,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00327617906,
         "shimmer_local": 0.0211928474
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.002028235,
-        "MDVP:RAP": 0.00106686226,
-        "MDVP:PPQ": 0.00139783777,
-        "MDVP:Shimmer": 0.0332393721,
-        "MDVP:Shimmer(dB)": 0.28891924,
-        "Shimmer:APQ3": 0.0195269939,
-        "Shimmer:APQ5": 0.0207510851,
-        "MDVP:APQ": 0.022198407,
+        "MDVP:Jitter(%)": 0.00202523055,
+        "MDVP:RAP": 0.00106657238,
+        "MDVP:PPQ": 0.00139934896,
+        "MDVP:Shimmer": 0.0332574658,
+        "MDVP:Shimmer(dB)": 0.289088398,
+        "Shimmer:APQ3": 0.0195261817,
+        "Shimmer:APQ5": 0.020733092,
+        "MDVP:APQ": 0.0221774988,
         "NHR": 0.0327379927,
         "HNR": 14.859724,
         "f0_mean_hz": 209.9976,
@@ -888,25 +1007,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00333201197,
         "shimmer_local": 0.0647899212
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00163340254,
-        "MDVP:RAP": 0.000780527364,
-        "MDVP:PPQ": 0.00120575505,
-        "MDVP:Shimmer": 0.0780717656,
-        "MDVP:Shimmer(dB)": 0.68105787,
-        "Shimmer:APQ3": 0.0462666042,
-        "Shimmer:APQ5": 0.0482342541,
-        "MDVP:APQ": 0.0490990356,
+        "MDVP:Jitter(%)": 0.00163335877,
+        "MDVP:RAP": 0.000780863047,
+        "MDVP:PPQ": 0.0012086262,
+        "MDVP:Shimmer": 0.0780844837,
+        "MDVP:Shimmer(dB)": 0.681182742,
+        "Shimmer:APQ3": 0.0462965705,
+        "Shimmer:APQ5": 0.0482275598,
+        "MDVP:APQ": 0.0491155423,
         "NHR": 0.00696800882,
         "HNR": 23.4247112,
         "f0_mean_hz": 209.97,
@@ -927,25 +1049,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00322271656,
         "shimmer_local": 0.0683257355
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00160439941,
-        "MDVP:RAP": 0.000754611974,
-        "MDVP:PPQ": 0.00118211703,
-        "MDVP:Shimmer": 0.0838651136,
-        "MDVP:Shimmer(dB)": 0.730097473,
-        "Shimmer:APQ3": 0.049787391,
-        "Shimmer:APQ5": 0.0489128008,
-        "MDVP:APQ": 0.0533271655,
+        "MDVP:Jitter(%)": 0.00160521769,
+        "MDVP:RAP": 0.000754595618,
+        "MDVP:PPQ": 0.0011821416,
+        "MDVP:Shimmer": 0.0840228498,
+        "MDVP:Shimmer(dB)": 0.731556356,
+        "Shimmer:APQ3": 0.049867034,
+        "Shimmer:APQ5": 0.0488787293,
+        "MDVP:APQ": 0.0533695966,
         "NHR": 0.0104538705,
         "HNR": 20.5566711,
         "f0_mean_hz": 210.0163,
@@ -966,25 +1091,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 0.3,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.00359030385,
         "shimmer_local": 0.0730181197
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00210594386,
-        "MDVP:RAP": 0.00109274371,
-        "MDVP:PPQ": 0.00147443067,
-        "MDVP:Shimmer": 0.0910503492,
-        "MDVP:Shimmer(dB)": 0.796193302,
-        "Shimmer:APQ3": 0.053595379,
-        "Shimmer:APQ5": 0.0548076294,
-        "MDVP:APQ": 0.057168968,
+        "MDVP:Jitter(%)": 0.00210722,
+        "MDVP:RAP": 0.00109545758,
+        "MDVP:PPQ": 0.00147453626,
+        "MDVP:Shimmer": 0.0912059024,
+        "MDVP:Shimmer(dB)": 0.797254562,
+        "Shimmer:APQ3": 0.0537690707,
+        "Shimmer:APQ5": 0.0549102798,
+        "MDVP:APQ": 0.0571143068,
         "NHR": 0.0400395915,
         "HNR": 14.0285912,
         "f0_mean_hz": 210.0202,
@@ -1005,25 +1133,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0114638494,
         "shimmer_local": 0.0223981649
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00552249327,
-        "MDVP:RAP": 0.00263594231,
-        "MDVP:PPQ": 0.0041774651,
-        "MDVP:Shimmer": 0.0294624269,
-        "MDVP:Shimmer(dB)": 0.256245077,
-        "Shimmer:APQ3": 0.0172044914,
-        "Shimmer:APQ5": 0.0184899922,
-        "MDVP:APQ": 0.0200888291,
+        "MDVP:Jitter(%)": 0.00553216366,
+        "MDVP:RAP": 0.00263760053,
+        "MDVP:PPQ": 0.00417545578,
+        "MDVP:Shimmer": 0.0294600483,
+        "MDVP:Shimmer(dB)": 0.256222308,
+        "Shimmer:APQ3": 0.017213542,
+        "Shimmer:APQ5": 0.0184929352,
+        "MDVP:APQ": 0.02015315,
         "NHR": 0.0113333669,
         "HNR": 20.7453976,
         "f0_mean_hz": 210.022,
@@ -1044,25 +1175,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0113384191,
         "shimmer_local": 0.0211009438
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00528963748,
-        "MDVP:RAP": 0.00253538764,
-        "MDVP:PPQ": 0.00398913911,
-        "MDVP:Shimmer": 0.0297350902,
-        "MDVP:Shimmer(dB)": 0.258422554,
-        "Shimmer:APQ3": 0.0173080545,
-        "Shimmer:APQ5": 0.018923156,
-        "MDVP:APQ": 0.0210754815,
+        "MDVP:Jitter(%)": 0.00528865401,
+        "MDVP:RAP": 0.00253365189,
+        "MDVP:PPQ": 0.00398592744,
+        "MDVP:Shimmer": 0.0297018271,
+        "MDVP:Shimmer(dB)": 0.258134902,
+        "Shimmer:APQ3": 0.0173039474,
+        "Shimmer:APQ5": 0.0189295504,
+        "MDVP:APQ": 0.0210421998,
         "NHR": 0.0136782229,
         "HNR": 19.267416,
         "f0_mean_hz": 210.0719,
@@ -1083,25 +1217,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0114971348,
         "shimmer_local": 0.0207939598
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00584051851,
-        "MDVP:RAP": 0.00280596269,
-        "MDVP:PPQ": 0.00428696861,
-        "MDVP:Shimmer": 0.034365993,
-        "MDVP:Shimmer(dB)": 0.298477471,
-        "Shimmer:APQ3": 0.0200226884,
-        "Shimmer:APQ5": 0.0208274499,
-        "MDVP:APQ": 0.0232856516,
+        "MDVP:Jitter(%)": 0.00585244177,
+        "MDVP:RAP": 0.0028139737,
+        "MDVP:PPQ": 0.00428053038,
+        "MDVP:Shimmer": 0.0343726911,
+        "MDVP:Shimmer(dB)": 0.298527956,
+        "Shimmer:APQ3": 0.020006679,
+        "Shimmer:APQ5": 0.0208041649,
+        "MDVP:APQ": 0.0232790746,
         "NHR": 0.0429982655,
         "HNR": 13.7420311,
         "f0_mean_hz": 210.0176,
@@ -1122,11 +1259,14 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.011581233,
@@ -1136,11 +1276,11 @@
         "MDVP:Jitter(%)": 0.00540910894,
         "MDVP:RAP": 0.00258203247,
         "MDVP:PPQ": 0.00405404996,
-        "MDVP:Shimmer": 0.0835214034,
+        "MDVP:Shimmer": 0.0835118592,
         "MDVP:Shimmer(dB)": 0.726600289,
-        "Shimmer:APQ3": 0.0490648374,
-        "Shimmer:APQ5": 0.0496950783,
-        "MDVP:APQ": 0.0536287203,
+        "Shimmer:APQ3": 0.0490592271,
+        "Shimmer:APQ5": 0.0496893972,
+        "MDVP:APQ": 0.0536225885,
         "NHR": 0.0171270799,
         "HNR": 18.7112904,
         "f0_mean_hz": 209.9626,
@@ -1161,11 +1301,14 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0118548192,
@@ -1175,11 +1318,11 @@
         "MDVP:Jitter(%)": 0.00573508255,
         "MDVP:RAP": 0.0027400183,
         "MDVP:PPQ": 0.00417376403,
-        "MDVP:Shimmer": 0.0840073749,
+        "MDVP:Shimmer": 0.0840266198,
         "MDVP:Shimmer(dB)": 0.733642459,
-        "Shimmer:APQ3": 0.0494167283,
-        "Shimmer:APQ5": 0.0501523353,
-        "MDVP:APQ": 0.0536308512,
+        "Shimmer:APQ3": 0.0494280457,
+        "Shimmer:APQ5": 0.0501638241,
+        "MDVP:APQ": 0.0536431335,
         "NHR": 0.0205146205,
         "HNR": 17.41852,
         "f0_mean_hz": 209.9585,
@@ -1200,25 +1343,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 1.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0116437149,
         "shimmer_local": 0.0698843256
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.00546124112,
-        "MDVP:RAP": 0.00268574408,
-        "MDVP:PPQ": 0.0040429337,
-        "MDVP:Shimmer": 0.0860482752,
-        "MDVP:Shimmer(dB)": 0.748865604,
-        "Shimmer:APQ3": 0.0506580062,
-        "Shimmer:APQ5": 0.0533306263,
-        "MDVP:APQ": 0.0552066155,
+        "MDVP:Jitter(%)": 0.005462531,
+        "MDVP:RAP": 0.00268303347,
+        "MDVP:PPQ": 0.00405310653,
+        "MDVP:Shimmer": 0.0862687305,
+        "MDVP:Shimmer(dB)": 0.750466585,
+        "Shimmer:APQ3": 0.0508080125,
+        "Shimmer:APQ5": 0.0532512553,
+        "MDVP:APQ": 0.0552164353,
         "NHR": 0.0494020618,
         "HNR": 13.1749506,
         "f0_mean_hz": 210.1257,
@@ -1239,25 +1385,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0240555506,
         "shimmer_local": 0.0231866917
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0111775007,
-        "MDVP:RAP": 0.00530985603,
-        "MDVP:PPQ": 0.0082597686,
-        "MDVP:Shimmer": 0.0367676541,
-        "MDVP:Shimmer(dB)": 0.319452673,
-        "Shimmer:APQ3": 0.0205229167,
-        "Shimmer:APQ5": 0.0230646804,
-        "MDVP:APQ": 0.0261358432,
+        "MDVP:Jitter(%)": 0.0111745065,
+        "MDVP:RAP": 0.00530804228,
+        "MDVP:PPQ": 0.00825359765,
+        "MDVP:Shimmer": 0.0367445014,
+        "MDVP:Shimmer(dB)": 0.319238991,
+        "Shimmer:APQ3": 0.0205037836,
+        "Shimmer:APQ5": 0.0230523236,
+        "MDVP:APQ": 0.0261444952,
         "NHR": 0.0441836752,
         "HNR": 14.8259144,
         "f0_mean_hz": 209.8555,
@@ -1278,25 +1427,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0234255469,
         "shimmer_local": 0.0231379102
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0108127585,
-        "MDVP:RAP": 0.00514934259,
-        "MDVP:PPQ": 0.00792073831,
-        "MDVP:Shimmer": 0.0373568721,
-        "MDVP:Shimmer(dB)": 0.324783832,
-        "Shimmer:APQ3": 0.0213833731,
-        "Shimmer:APQ5": 0.0231179539,
-        "MDVP:APQ": 0.0268826317,
+        "MDVP:Jitter(%)": 0.0107986135,
+        "MDVP:RAP": 0.00514874421,
+        "MDVP:PPQ": 0.00791677833,
+        "MDVP:Shimmer": 0.0373948961,
+        "MDVP:Shimmer(dB)": 0.325071841,
+        "Shimmer:APQ3": 0.0213796888,
+        "Shimmer:APQ5": 0.0230940506,
+        "MDVP:APQ": 0.0268399473,
         "NHR": 0.0437632687,
         "HNR": 14.5594501,
         "f0_mean_hz": 210.0676,
@@ -1317,11 +1469,14 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 2.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0219188062,
@@ -1331,11 +1486,11 @@
         "MDVP:Jitter(%)": 0.0105104353,
         "MDVP:RAP": 0.00504389638,
         "MDVP:PPQ": 0.00789937843,
-        "MDVP:Shimmer": 0.0429798327,
+        "MDVP:Shimmer": 0.0429835133,
         "MDVP:Shimmer(dB)": 0.372710764,
-        "Shimmer:APQ3": 0.0241170097,
-        "Shimmer:APQ5": 0.02777973,
-        "MDVP:APQ": 0.0321275443,
+        "Shimmer:APQ3": 0.0241190754,
+        "Shimmer:APQ5": 0.0277821068,
+        "MDVP:APQ": 0.0321302935,
         "NHR": 0.0726897568,
         "HNR": 11.834013,
         "f0_mean_hz": 209.8987,
@@ -1356,25 +1511,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": null
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0225252078,
         "shimmer_local": 0.0670327789
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0109620923,
-        "MDVP:RAP": 0.00528331008,
-        "MDVP:PPQ": 0.00807916746,
-        "MDVP:Shimmer": 0.0850480944,
-        "MDVP:Shimmer(dB)": 0.740179658,
-        "Shimmer:APQ3": 0.0498406626,
-        "Shimmer:APQ5": 0.0510673486,
-        "MDVP:APQ": 0.055281017,
+        "MDVP:Jitter(%)": 0.0109534115,
+        "MDVP:RAP": 0.00527637964,
+        "MDVP:PPQ": 0.00806972012,
+        "MDVP:Shimmer": 0.0853318945,
+        "MDVP:Shimmer(dB)": 0.74282217,
+        "Shimmer:APQ3": 0.0499674603,
+        "Shimmer:APQ5": 0.0509850048,
+        "MDVP:APQ": 0.0552964173,
         "NHR": 0.0488007553,
         "HNR": 14.2464075,
         "f0_mean_hz": 209.7446,
@@ -1395,11 +1553,14 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 25.0
+        "hnr_db": 25.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0225052862,
@@ -1409,11 +1570,11 @@
         "MDVP:Jitter(%)": 0.0111473734,
         "MDVP:RAP": 0.00514187571,
         "MDVP:PPQ": 0.00827962719,
-        "MDVP:Shimmer": 0.081244126,
+        "MDVP:Shimmer": 0.0812404305,
         "MDVP:Shimmer(dB)": 0.709114611,
-        "Shimmer:APQ3": 0.0465098172,
-        "Shimmer:APQ5": 0.0518918559,
-        "MDVP:APQ": 0.0560290776,
+        "Shimmer:APQ3": 0.0465076976,
+        "Shimmer:APQ5": 0.0518894903,
+        "MDVP:APQ": 0.0560265221,
         "NHR": 0.0539023764,
         "HNR": 13.7172346,
         "f0_mean_hz": 210.0128,
@@ -1434,25 +1595,28 @@
       }
     },
     {
+      "group": "regular",
       "spec": {
         "f0_hz": 210.0,
         "jitter_pct_sd": 2.0,
         "shimmer_pct_sd": 6.0,
-        "hnr_db": 15.0
+        "hnr_db": 15.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.0
       },
       "source_truth": {
         "jitter_local": 0.0235451221,
         "shimmer_local": 0.0713938092
       },
       "voxpath": {
-        "MDVP:Jitter(%)": 0.0110764494,
-        "MDVP:RAP": 0.00539012253,
-        "MDVP:PPQ": 0.00833800249,
-        "MDVP:Shimmer": 0.0900897831,
-        "MDVP:Shimmer(dB)": 0.789667666,
-        "Shimmer:APQ3": 0.0531773902,
-        "Shimmer:APQ5": 0.0547637455,
-        "MDVP:APQ": 0.0571897998,
+        "MDVP:Jitter(%)": 0.0110703697,
+        "MDVP:RAP": 0.00538673438,
+        "MDVP:PPQ": 0.00833224133,
+        "MDVP:Shimmer": 0.0902408883,
+        "MDVP:Shimmer(dB)": 0.791073859,
+        "Shimmer:APQ3": 0.0533079989,
+        "Shimmer:APQ5": 0.0548796467,
+        "MDVP:APQ": 0.0572115742,
         "NHR": 0.0846734866,
         "HNR": 11.1150694,
         "f0_mean_hz": 210.1458,
@@ -1470,6 +1634,678 @@
         "NHR": 0.084579,
         "HNR": 11.12,
         "f0_mean_hz": 210.149
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.05,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.0642450075,
+        "shimmer_local": 0.0450026385
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0358754545,
+        "MDVP:RAP": 0.0190788656,
+        "MDVP:PPQ": 0.0324258655,
+        "MDVP:Shimmer": 0.074431017,
+        "MDVP:Shimmer(dB)": 0.701376975,
+        "Shimmer:APQ3": 0.0426006466,
+        "Shimmer:APQ5": 0.0471741483,
+        "MDVP:APQ": 0.0469396859,
+        "NHR": 0.157059774,
+        "HNR": 15.7743053,
+        "f0_mean_hz": 106.9453,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.03588,
+        "MDVP:RAP": 0.01908,
+        "MDVP:PPQ": 0.03243,
+        "MDVP:Shimmer": 0.07443,
+        "MDVP:Shimmer(dB)": 0.701,
+        "Shimmer:APQ3": 0.0426,
+        "Shimmer:APQ5": 0.04717,
+        "MDVP:APQ": 0.04694,
+        "NHR": 0.156615,
+        "HNR": 15.77,
+        "f0_mean_hz": 106.945
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.05,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.0354753365,
+        "shimmer_local": 0.0471692932
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.017693812,
+        "MDVP:RAP": 0.00973841455,
+        "MDVP:PPQ": 0.0168911312,
+        "MDVP:Shimmer": 0.0606538095,
+        "MDVP:Shimmer(dB)": 0.543972909,
+        "Shimmer:APQ3": 0.0345456377,
+        "Shimmer:APQ5": 0.038611576,
+        "MDVP:APQ": 0.0378576107,
+        "NHR": 0.0757152364,
+        "HNR": 15.564064,
+        "f0_mean_hz": 109.1218,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.01769,
+        "MDVP:RAP": 0.00974,
+        "MDVP:PPQ": 0.016890000000000002,
+        "MDVP:Shimmer": 0.06065,
+        "MDVP:Shimmer(dB)": 0.544,
+        "Shimmer:APQ3": 0.034550000000000004,
+        "Shimmer:APQ5": 0.038610000000000005,
+        "MDVP:APQ": 0.03786,
+        "NHR": 0.07557,
+        "HNR": 15.563,
+        "f0_mean_hz": 109.122
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.15,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.110837458,
+        "shimmer_local": 0.0457442652
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0574162006,
+        "MDVP:RAP": 0.0312155057,
+        "MDVP:PPQ": 0.052049119,
+        "MDVP:Shimmer": 0.105576329,
+        "MDVP:Shimmer(dB)": 0.973102868,
+        "Shimmer:APQ3": 0.062056452,
+        "Shimmer:APQ5": 0.0690672249,
+        "MDVP:APQ": 0.0730719268,
+        "NHR": 0.276660413,
+        "HNR": 12.1239653,
+        "f0_mean_hz": 104.9186,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.05742,
+        "MDVP:RAP": 0.03122,
+        "MDVP:PPQ": 0.05205,
+        "MDVP:Shimmer": 0.10558000000000001,
+        "MDVP:Shimmer(dB)": 0.973,
+        "Shimmer:APQ3": 0.062060000000000004,
+        "Shimmer:APQ5": 0.06907,
+        "MDVP:APQ": 0.07307000000000001,
+        "NHR": 0.276006,
+        "HNR": 12.142,
+        "f0_mean_hz": 104.919
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.15,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.116758523,
+        "shimmer_local": 0.046160635
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0586749837,
+        "MDVP:RAP": 0.0312256645,
+        "MDVP:PPQ": 0.0528288856,
+        "MDVP:Shimmer": 0.115131751,
+        "MDVP:Shimmer(dB)": 1.06049883,
+        "Shimmer:APQ3": 0.0667696148,
+        "Shimmer:APQ5": 0.0762322843,
+        "MDVP:APQ": 0.0842939168,
+        "NHR": 0.296644121,
+        "HNR": 10.4929285,
+        "f0_mean_hz": 103.9715,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.05897,
+        "MDVP:RAP": 0.03154,
+        "MDVP:PPQ": 0.053360000000000005,
+        "MDVP:Shimmer": 0.1144,
+        "MDVP:Shimmer(dB)": 1.043,
+        "Shimmer:APQ3": 0.06684,
+        "Shimmer:APQ5": 0.07577,
+        "MDVP:APQ": 0.08557000000000001,
+        "NHR": 0.295921,
+        "HNR": 10.505,
+        "f0_mean_hz": 103.972
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.0112494935,
+        "shimmer_local": 0.047329342
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.00552955084,
+        "MDVP:RAP": 0.00268787215,
+        "MDVP:PPQ": 0.00408160128,
+        "MDVP:Shimmer": 0.05030936,
+        "MDVP:Shimmer(dB)": 0.432410955,
+        "Shimmer:APQ3": 0.0291551799,
+        "Shimmer:APQ5": 0.0315678753,
+        "MDVP:APQ": 0.034150172,
+        "NHR": 0.0259509291,
+        "HNR": 19.9998646,
+        "f0_mean_hz": 112.7137,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.005470000000000001,
+        "MDVP:RAP": 0.00266,
+        "MDVP:PPQ": 0.004050000000000001,
+        "MDVP:Shimmer": 0.04986,
+        "MDVP:Shimmer(dB)": 0.434,
+        "Shimmer:APQ3": 0.02881,
+        "Shimmer:APQ5": 0.03125,
+        "MDVP:APQ": 0.03384,
+        "NHR": 0.02125,
+        "HNR": 20.146,
+        "f0_mean_hz": 109.979
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.0116797585,
+        "shimmer_local": 0.0412767086
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0058648251,
+        "MDVP:RAP": 0.00274012052,
+        "MDVP:PPQ": 0.00416256068,
+        "MDVP:Shimmer": 0.0473753028,
+        "MDVP:Shimmer(dB)": 0.412598252,
+        "Shimmer:APQ3": 0.0282045361,
+        "Shimmer:APQ5": 0.0302206445,
+        "MDVP:APQ": 0.0334429331,
+        "NHR": 0.0304098967,
+        "HNR": 16.9118366,
+        "f0_mean_hz": 109.8889,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.00586,
+        "MDVP:RAP": 0.0027400000000000002,
+        "MDVP:PPQ": 0.00416,
+        "MDVP:Shimmer": 0.047380000000000005,
+        "MDVP:Shimmer(dB)": 0.413,
+        "Shimmer:APQ3": 0.0282,
+        "Shimmer:APQ5": 0.03022,
+        "MDVP:APQ": 0.03344,
+        "NHR": 0.030419,
+        "HNR": 16.901,
+        "f0_mean_hz": 109.889
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.1,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.0915590732,
+        "shimmer_local": 0.0420028711
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0491250679,
+        "MDVP:RAP": 0.027361257,
+        "MDVP:PPQ": 0.0485345237,
+        "MDVP:Shimmer": 0.0954036266,
+        "MDVP:Shimmer(dB)": 0.894950867,
+        "Shimmer:APQ3": 0.0559787042,
+        "Shimmer:APQ5": 0.0630215928,
+        "MDVP:APQ": 0.0625185296,
+        "NHR": 0.230781958,
+        "HNR": 13.4317284,
+        "f0_mean_hz": 108.0436,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.04904,
+        "MDVP:RAP": 0.027280000000000002,
+        "MDVP:PPQ": 0.04816,
+        "MDVP:Shimmer": 0.09497,
+        "MDVP:Shimmer(dB)": 0.897,
+        "Shimmer:APQ3": 0.05574,
+        "Shimmer:APQ5": 0.06272,
+        "MDVP:APQ": 0.06236,
+        "NHR": 0.227683,
+        "HNR": 13.503,
+        "f0_mean_hz": 106.144
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 110.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.1,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.105724968,
+        "shimmer_local": 0.0500996181
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0541783683,
+        "MDVP:RAP": 0.0269790217,
+        "MDVP:PPQ": 0.0470154099,
+        "MDVP:Shimmer": 0.104379795,
+        "MDVP:Shimmer(dB)": 0.976099432,
+        "Shimmer:APQ3": 0.0563757718,
+        "Shimmer:APQ5": 0.0634796321,
+        "MDVP:APQ": 0.0675392896,
+        "NHR": 0.246507064,
+        "HNR": 11.3810282,
+        "f0_mean_hz": 105.0702,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.054180000000000006,
+        "MDVP:RAP": 0.02698,
+        "MDVP:PPQ": 0.04702,
+        "MDVP:Shimmer": 0.10438000000000001,
+        "MDVP:Shimmer(dB)": 0.976,
+        "Shimmer:APQ3": 0.05638,
+        "Shimmer:APQ5": 0.06348,
+        "MDVP:APQ": 0.06754,
+        "NHR": 0.245937,
+        "HNR": 11.375,
+        "f0_mean_hz": 105.07
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.05,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.0502623645,
+        "shimmer_local": 0.0438277996
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0262450501,
+        "MDVP:RAP": 0.0145101184,
+        "MDVP:PPQ": 0.0248015281,
+        "MDVP:Shimmer": 0.0685815364,
+        "MDVP:Shimmer(dB)": 0.611828387,
+        "Shimmer:APQ3": 0.0373849832,
+        "Shimmer:APQ5": 0.0355755985,
+        "MDVP:APQ": 0.0361010656,
+        "NHR": 0.16048409,
+        "HNR": 15.3958454,
+        "f0_mean_hz": 209.3747,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.026240000000000003,
+        "MDVP:RAP": 0.01451,
+        "MDVP:PPQ": 0.0248,
+        "MDVP:Shimmer": 0.06858,
+        "MDVP:Shimmer(dB)": 0.612,
+        "Shimmer:APQ3": 0.037380000000000004,
+        "Shimmer:APQ5": 0.03557,
+        "MDVP:APQ": 0.0361,
+        "NHR": 0.160435,
+        "HNR": 15.4,
+        "f0_mean_hz": 209.375
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.05,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.0599693135,
+        "shimmer_local": 0.0441896542
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0292910375,
+        "MDVP:RAP": 0.0156099852,
+        "MDVP:PPQ": 0.0279404465,
+        "MDVP:Shimmer": 0.070686467,
+        "MDVP:Shimmer(dB)": 0.642349541,
+        "Shimmer:APQ3": 0.0382202454,
+        "Shimmer:APQ5": 0.0395680815,
+        "MDVP:APQ": 0.042721875,
+        "NHR": 0.200267985,
+        "HNR": 12.333169,
+        "f0_mean_hz": 207.7653,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.02929,
+        "MDVP:RAP": 0.01561,
+        "MDVP:PPQ": 0.02794,
+        "MDVP:Shimmer": 0.07063,
+        "MDVP:Shimmer(dB)": 0.639,
+        "Shimmer:APQ3": 0.038239999999999996,
+        "Shimmer:APQ5": 0.03966,
+        "MDVP:APQ": 0.0425,
+        "NHR": 0.200201,
+        "HNR": 12.336,
+        "f0_mean_hz": 207.766
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.15,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.100961964,
+        "shimmer_local": 0.047359017
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0517292097,
+        "MDVP:RAP": 0.0296411645,
+        "MDVP:PPQ": 0.0502646416,
+        "MDVP:Shimmer": 0.0911265612,
+        "MDVP:Shimmer(dB)": 0.878931522,
+        "Shimmer:APQ3": 0.0483324006,
+        "Shimmer:APQ5": 0.045191817,
+        "MDVP:APQ": 0.0450270325,
+        "NHR": 0.340987384,
+        "HNR": 9.93470192,
+        "f0_mean_hz": 206.8179,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.05183,
+        "MDVP:RAP": 0.029700000000000004,
+        "MDVP:PPQ": 0.050359999999999995,
+        "MDVP:Shimmer": 0.09066,
+        "MDVP:Shimmer(dB)": 0.875,
+        "Shimmer:APQ3": 0.04808,
+        "Shimmer:APQ5": 0.04542,
+        "MDVP:APQ": 0.04508,
+        "NHR": 0.340879,
+        "HNR": 9.938,
+        "f0_mean_hz": 206.818
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.15,
+        "gap_sec": 0.0
+      },
+      "source_truth": {
+        "jitter_local": 0.115701725,
+        "shimmer_local": 0.0415028327
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0614292361,
+        "MDVP:RAP": 0.0340740941,
+        "MDVP:PPQ": 0.0573207699,
+        "MDVP:Shimmer": 0.113150731,
+        "MDVP:Shimmer(dB)": 1.09627581,
+        "Shimmer:APQ3": 0.0570143759,
+        "Shimmer:APQ5": 0.0552454256,
+        "MDVP:APQ": 0.054060325,
+        "NHR": 0.406905293,
+        "HNR": 7.63556337,
+        "f0_mean_hz": 204.741,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.061369999999999994,
+        "MDVP:RAP": 0.03403,
+        "MDVP:PPQ": 0.057190000000000005,
+        "MDVP:Shimmer": 0.11362,
+        "MDVP:Shimmer(dB)": 1.103,
+        "Shimmer:APQ3": 0.05762,
+        "Shimmer:APQ5": 0.054740000000000004,
+        "MDVP:APQ": 0.05437,
+        "NHR": 0.406745,
+        "HNR": 7.64,
+        "f0_mean_hz": 204.74
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.010728114,
+        "shimmer_local": 0.0437341312
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.005909828,
+        "MDVP:RAP": 0.00259671919,
+        "MDVP:PPQ": 0.00421813224,
+        "MDVP:Shimmer": 0.055597987,
+        "MDVP:Shimmer(dB)": 0.484797776,
+        "Shimmer:APQ3": 0.0329977795,
+        "Shimmer:APQ5": 0.0327382796,
+        "MDVP:APQ": 0.036241658,
+        "NHR": 0.0202938765,
+        "HNR": 19.2819271,
+        "f0_mean_hz": 210.5268,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.0059099999999999995,
+        "MDVP:RAP": 0.0026000000000000003,
+        "MDVP:PPQ": 0.00422,
+        "MDVP:Shimmer": 0.0556,
+        "MDVP:Shimmer(dB)": 0.485,
+        "Shimmer:APQ3": 0.033,
+        "Shimmer:APQ5": 0.03274,
+        "MDVP:APQ": 0.03624,
+        "NHR": 0.020002,
+        "HNR": 19.319,
+        "f0_mean_hz": 209.971
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.0,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.0108105396,
+        "shimmer_local": 0.0446435657
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.00560127525,
+        "MDVP:RAP": 0.0025539971,
+        "MDVP:PPQ": 0.00389572862,
+        "MDVP:Shimmer": 0.0553880595,
+        "MDVP:Shimmer(dB)": 0.48243615,
+        "Shimmer:APQ3": 0.0321640894,
+        "Shimmer:APQ5": 0.0348041914,
+        "MDVP:APQ": 0.038028758,
+        "NHR": 0.0285540149,
+        "HNR": 16.7189255,
+        "f0_mean_hz": 209.9448,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.005600000000000001,
+        "MDVP:RAP": 0.00255,
+        "MDVP:PPQ": 0.0039000000000000003,
+        "MDVP:Shimmer": 0.055380000000000006,
+        "MDVP:Shimmer(dB)": 0.482,
+        "Shimmer:APQ3": 0.03216,
+        "Shimmer:APQ5": 0.0348,
+        "MDVP:APQ": 0.03803,
+        "NHR": 0.028542,
+        "HNR": 16.72,
+        "f0_mean_hz": 209.946
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": null,
+        "glitch_prob": 0.1,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.0882298725,
+        "shimmer_local": 0.0453400263
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0467461869,
+        "MDVP:RAP": 0.0268719662,
+        "MDVP:PPQ": 0.0450512134,
+        "MDVP:Shimmer": 0.0914062485,
+        "MDVP:Shimmer(dB)": 0.802235842,
+        "Shimmer:APQ3": 0.0462057292,
+        "Shimmer:APQ5": 0.0457650423,
+        "MDVP:APQ": 0.0448045991,
+        "NHR": 0.301177859,
+        "HNR": 10.727397,
+        "f0_mean_hz": 208.0181,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.04763,
+        "MDVP:RAP": 0.02721,
+        "MDVP:PPQ": 0.046040000000000005,
+        "MDVP:Shimmer": 0.09362999999999999,
+        "MDVP:Shimmer(dB)": 0.832,
+        "Shimmer:APQ3": 0.048150000000000005,
+        "Shimmer:APQ5": 0.05055,
+        "MDVP:APQ": 0.05319,
+        "NHR": 0.299977,
+        "HNR": 10.769,
+        "f0_mean_hz": 206.892
+      }
+    },
+    {
+      "group": "irregular",
+      "spec": {
+        "f0_hz": 210.0,
+        "jitter_pct_sd": 1.0,
+        "shimmer_pct_sd": 4.0,
+        "hnr_db": 20.0,
+        "glitch_prob": 0.1,
+        "gap_sec": 0.2
+      },
+      "source_truth": {
+        "jitter_local": 0.0781153772,
+        "shimmer_local": 0.0433473581
+      },
+      "voxpath": {
+        "MDVP:Jitter(%)": 0.0381973609,
+        "MDVP:RAP": 0.0215402562,
+        "MDVP:PPQ": 0.036628671,
+        "MDVP:Shimmer": 0.0647665709,
+        "MDVP:Shimmer(dB)": 0.598038971,
+        "Shimmer:APQ3": 0.0355900303,
+        "Shimmer:APQ5": 0.035179086,
+        "MDVP:APQ": 0.0388741232,
+        "NHR": 0.270356089,
+        "HNR": 10.6569166,
+        "f0_mean_hz": 207.6306,
+        "valid": true
+      },
+      "praat": {
+        "MDVP:Jitter(%)": 0.03814,
+        "MDVP:RAP": 0.02152,
+        "MDVP:PPQ": 0.03659,
+        "MDVP:Shimmer": 0.06446,
+        "MDVP:Shimmer(dB)": 0.589,
+        "Shimmer:APQ3": 0.03537,
+        "Shimmer:APQ5": 0.03474,
+        "MDVP:APQ": 0.03712,
+        "NHR": 0.27026,
+        "HNR": 10.66,
+        "f0_mean_hz": 207.631
       }
     }
   ]

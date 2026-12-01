@@ -1,7 +1,7 @@
 // Offline driver for the VoxPath feature extractor and classifier.
 //
 //   VoxPathOffline analyze <file.wav> [--model PATH] [--json]
-//   VoxPathOffline synth --out FILE.wav [--f0 HZ] [--jitter PCT] [--shimmer PCT] [--hnr DB] [--dur SEC] [--seed N]
+//   VoxPathOffline synth --out FILE.wav [--f0 HZ] [--jitter PCT] [--shimmer PCT] [--hnr DB] [--glitch P] [--gap SEC] [--dur SEC] [--seed N]
 //   VoxPathOffline selftest [--model PATH]
 //
 #include "FeatureExtractor.h"
@@ -120,6 +120,8 @@ int cmdSynth(const Args& args) {
     spec.jitterPct = args.num("jitter", 0);
     spec.shimmerPct = args.num("shimmer", 0);
     spec.hnrDb = args.num("hnr", 200);
+    spec.glitchProb = args.num("glitch", 0);
+    spec.gapSec = args.num("gap", 0);
     spec.seed = static_cast<uint32_t>(args.num("seed", 1));
     const std::string out = args.str("out", "");
     if (out.empty()) {
