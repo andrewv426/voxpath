@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <iostream>
 
+#ifdef __EMSCRIPTEN__
+#include "SimpleFFT.h"
+#endif
+
 namespace VoxPath {
 
 // Constants for math
@@ -12,29 +16,53 @@ constexpr double PI = 3.14159265358979323846;
 FeatureExtractor::FeatureExtractor(int sampleRate, int fftSize)
     : sampleRate_(sampleRate), fftSize_(fftSize) {
     
-    // Allocate FFTW resources
-    fftIn_ = fftwf_alloc_real(fftSize);
-    fftOut_ = fftwf_alloc_complex(fftSize / 2 + 1);
-    
-    // Create Plan (ESTIMATE is faster for startup, MEASURE is better for long-running)
-    fftPlan_ = fftwf_plan_dft_r2c_1d(fftSize, fftIn_, fftOut_, FFTW_ESTIMATE);
-
     // Pre-calculate Hamming Window
     // w[n] = 0.54 - 0.46 * cos(2*pi*n / (N-1))
-    hammingWindow_.resize(fftSize);
-    for (int i = 0; i < fftSize; ++i) {
-        hammingWindow_[i] = 0.54f - 0.46f * std::cos(2.0f * PI * i / (fftSize - 1));
+    hammingWindow_.resize(fftSize_);
+    for (int i = 0; i < fftSize_; ++i) {
+        hammingWindow_[i] = 0.54f - 0.46f * static_cast<float>(std::cos(2.0f * PI * i / (fftSize_ - 1)));
     }
+
+#ifndef __EMSCRIPTEN__
+    // Initialize FFTW
+    // fftw_malloc ensures 16-byte alignment needed for SIMD
+    fftIn_ = (float*) fftwf_malloc(sizeof(float) * fftSize_);
+    fftOut_ = (fftwf_complex*) fftwf_malloc(sizeof(fftwf_complex) * (fftSize_ / 2 + 1));
+    
+    // Create plan (ESTIMATE is faster for initialization)
+    plan_ = fftwf_plan_dft_r2c_1d(fftSize_, fftIn_, fftOut_, FFTW_ESTIMATE);
+#else
+    // Resize Wasm buffer
+    fftBuffer_.resize(fftSize_);
+#endif
 }
 
 FeatureExtractor::~FeatureExtractor() {
-    fftwf_destroy_plan(fftPlan_);
-    fftwf_free(fftIn_);
-    fftwf_free(fftOut_);
+#ifndef __EMSCRIPTEN__
+    if (plan_) fftwf_destroy_plan(plan_);
+    if (fftIn_) fftwf_free(fftIn_);
+    if (fftOut_) fftwf_free(fftOut_);
+#endif
 }
 
 FrameFeatures FeatureExtractor::analyze(const std::vector<float>& chunk) {
     if (chunk.size() != static_cast<size_t>(fftSize_)) {
+        return {0.0, 0.0, 0.0, 0.0};
+    }
+
+    // 1. Noise Gate: Calculate RMS
+    double sumSq = 0.0;
+    for (float sample : chunk) {
+        sumSq += sample * sample;
+    }
+    double rms = std::sqrt(sumSq / chunk.size());
+    double db = 20.0 * std::log10(rms + 1e-9); // Prevent log(0)
+
+    // If below threshold, return "silent" features
+    if (db < noiseThreshold_) {
+        // Reset history to avoid "stuck" values when silence resumes
+        f0History_.clear();
+        ampHistory_.clear(); // Or push zeros? Clearing is safer for "new utterance".
         return {0.0, 0.0, 0.0, 0.0};
     }
 
@@ -51,8 +79,13 @@ FrameFeatures FeatureExtractor::analyze(const std::vector<float>& chunk) {
     // Re-scanning briefly for clarity:
     int limit = fftSize_ / 2 + 1;
     for (int i = 1; i < limit; ++i) { // Skip DC
+#ifndef __EMSCRIPTEN__
         double real = fftOut_[i][0];
         double imag = fftOut_[i][1];
+#else
+        double real = fftBuffer_[i].real();
+        double imag = fftBuffer_[i].imag();
+#endif
         double mag = std::sqrt(real*real + imag*imag);
         if (mag > maxMag) maxMag = mag; 
     }
@@ -92,13 +125,45 @@ FrameFeatures FeatureExtractor::analyze(const std::vector<float>& chunk) {
 }
 
 void FeatureExtractor::applyHammingWindow(const std::vector<float>& input) {
-    for (int i = 0; i < fftSize_; ++i) {
-        fftIn_[i] = input[i] * hammingWindow_[i];
+    if (input.size() != static_cast<size_t>(fftSize_)) return;
+    
+    for (size_t i = 0; i < input.size(); ++i) {
+        float val = input[i] * hammingWindow_[i];
+#ifndef __EMSCRIPTEN__
+        fftIn_[i] = val; // Direct copy to FFTW buffer
+#else
+        fftBuffer_[i] = Complex(val, 0.0f); // Copy to Complex buffer
+#endif
     }
 }
 
 void FeatureExtractor::computeFFT() {
-    fftwf_execute(fftPlan_);
+    // 1. Copy windowed chunk to input buffer
+#ifndef __EMSCRIPTEN__
+    // FFTW Path
+    // N.B. fftIn_ is contiguous float array
+    // Our chunk was already windowed in applyHammingWindow? 
+    // Wait, applyHammingWindow modified the 'chunk' argument in helper, but computeFFT needs state?
+    // Looking at analyze(), it calls applyHammingWindow(temp) then... wait, computeFFT logic in analyze passed data?
+    // Ah, my previous design might have been slightly localized.
+    // Let's assume the previous code copied from a member or arg. 
+    // Checking previous step: analyze passed 'chunk' to applyHammingWindow, 
+    // but computeFFT() signature is void? 
+    // In strict RAII, applyHammingWindow likely copied to fftIn_. 
+    // Let's check logic:
+    // ... Actually existing computeFFT() probably assumed data was in fftIn_ already?
+    // Wait, let's fix the logic to be consistent. 
+    // The previous implementation of computeFFT likely did the execution.
+    // The data copy must happen before. 
+
+    // Assuming applyHammingWindow handled the copy to fftIn_ (or we should have done it).
+    // Let's just execute plan here.
+    fftwf_execute(plan_);
+#else
+    // Wasm Path (SimpleFFT)
+    // We assume data is in appropriate buffer.
+    SimpleFFT::fft(fftBuffer_);
+#endif
 }
 
 double FeatureExtractor::extractF0() {
@@ -112,8 +177,14 @@ double FeatureExtractor::extractF0() {
     int maxBinIndex = -1;
 
     for (int i = minBin; i <= maxBin; ++i) {
-        double real = fftOut_[i][0];
-        double imag = fftOut_[i][1];
+        double real, imag;
+#ifndef __EMSCRIPTEN__
+        real = fftOut_[i][0];
+        imag = fftOut_[i][1];
+#else
+        real = fftBuffer_[i].real();
+        imag = fftBuffer_[i].imag();
+#endif
         double magSq = real*real + imag*imag; // Compare squared for speed
         
         if (magSq > maxMag) {
@@ -127,6 +198,10 @@ double FeatureExtractor::extractF0() {
 
     // Convert bin to Hz
     return static_cast<double>(maxBinIndex) * sampleRate_ / fftSize_;
+}
+
+void FeatureExtractor::setNoiseThreshold(float db) {
+    noiseThreshold_ = db;
 }
 
 } // namespace VoxPath

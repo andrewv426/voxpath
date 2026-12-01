@@ -1,63 +1,38 @@
-cmake_minimum_required(VERSION 3.14)
-project(VoxPath VERSION 0.1.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.10)
+project(VoxPathWasm CXX)
 
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Add include directories
+# Include directories
 include_directories(include)
-include_directories(/opt/homebrew/include) # Common path for Homebrew on Mac
-include_directories(/usr/local/include)
+include_directories(src)
 
-# Link directories
-link_directories(/opt/homebrew/lib)
-link_directories(/usr/local/lib)
-
-# Find PortAudio
-# We can try strict Mode first, or use a manual search.
-# For many systems, FindPortaudio.cmake is not standard.
-# We will use PkgConfig if available, or manual library linking.
-find_package(PkgConfig)
-if(PKG_CONFIG_FOUND)
-    pkg_check_modules(PORTAUDIO portaudio-2.0)
-endif()
-
-add_executable(VoxPath
-    src/main.cpp
-    src/AudioCapture.cpp
+# Source files
+set(SOURCES
     src/FeatureExtractor.cpp
-    src/InferenceEngine.cpp
+    src/WasmBindings.cpp
 )
 
-target_include_directories(VoxPath PRIVATE 
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${PORTAUDIO_INCLUDE_DIRS}
+add_executable(voxpath ${SOURCES})
+
+# Emscripten specific flags
+# -lembind: Link Embind library
+# -s MODULARIZE=1: Create a module loader that returns a Promise
+# -s EXPORT_NAME='Module': The name of the global/variable
+# -s ALLOW_MEMORY_GROWTH=1: Allow heap to grow
+# -s EXPORTED_RUNTIME_METHODS=['_malloc','_free']: Allow JS to manage memory
+target_link_options(voxpath PRIVATE
+    "-lembind"
+    "-sWASM=1"
+    "-sMODULARIZE=1"
+    "-sEXPORT_NAME='Module'"
+    "-sALLOW_MEMORY_GROWTH=1"
+    "-sEXPORTED_RUNTIME_METHODS=['HEAPF32']"
 )
 
-# Link PortAudio
-if(PORTAUDIO_FOUND)
-    target_link_libraries(VoxPath PRIVATE ${PORTAUDIO_LIBRARIES})
-else()
-    # Fallback: try to link directly assuming it is in path
-    message(STATUS "PkgConfig for PortAudio not found. Attempting direct link -lportaudio")
-    target_link_libraries(VoxPath PRIVATE portaudio)
-endif()
-
-# Find and Link FFTW3
-pkg_check_modules(FFTW3 REQUIRED fftw3f)
-target_include_directories(VoxPath PRIVATE ${FFTW3_INCLUDE_DIRS})
-target_link_libraries(VoxPath PRIVATE ${FFTW3_LIBRARIES})
-
-# Find and Link ONNX Runtime
-# Note: macOS homebrew often puts it in a path that requires standard find_package or pkg_check
-pkg_check_modules(ONNXRUNTIME REQUIRED libonnxruntime)
-target_include_directories(VoxPath PRIVATE ${ONNXRUNTIME_INCLUDE_DIRS})
-target_link_libraries(VoxPath PRIVATE ${ONNXRUNTIME_LIBRARIES})
-
-# Compiler warnings
-if(MSVC)
-    target_compile_options(VoxPath PRIVATE /W4)
-else()
-    target_compile_options(VoxPath PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+# Set output directory to 'web/public' (Vite static assets)
+set_target_properties(voxpath PROPERTIES 
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/web/public"
+    OUTPUT_NAME "voxpath"
+    SUFFIX ".js"
+)

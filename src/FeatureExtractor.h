@@ -2,7 +2,11 @@
 
 #include <vector>
 #include <complex>
-#include <fftw3.h>
+#ifdef __EMSCRIPTEN__
+    // FFTW plan not needed for simple implementation, but we keep members generic
+#else
+    #include <fftw3.h>
+#endif
 #include <deque>
 
 namespace VoxPath {
@@ -39,6 +43,12 @@ public:
      */
     FrameFeatures analyze(const std::vector<float>& chunk);
 
+    /**
+     * @brief Set the noise gate threshold.
+     * @param db Threshold in decibels (e.g. -40.0).
+     */
+    void setNoiseThreshold(float db);
+
 private:
     void applyHammingWindow(const std::vector<float>& input);
     void computeFFT();
@@ -47,18 +57,24 @@ private:
     // Config
     int sampleRate_;
     int fftSize_;
-    
-    // FFTW Resources (RAII managed in this class)
-    float* fftIn_;
-    fftwf_complex* fftOut_;
-    fftwf_plan fftPlan_;
-
-    // DSP buffers
+    float noiseThreshold_ = -100.0f; // Default: Pass everything
     std::vector<float> hammingWindow_;
     
-    // Biomarker History (for Jitter/Shimmer)
+    // History buffers
     std::deque<double> f0History_;
     std::deque<double> ampHistory_;
+
+#ifdef __EMSCRIPTEN__
+    // For Wasm, we use std::complex containers
+    using Complex = std::complex<float>;
+    std::vector<Complex> fftBuffer_;
+#else
+    // FFTW Resources
+    fftwf_plan plan_;
+    float* fftIn_;
+    fftwf_complex* fftOut_;
+#endif
+    
     static const size_t HISTORY_SIZE = 5; 
 };
 
