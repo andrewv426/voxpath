@@ -3,79 +3,82 @@
 #include "FeatureExtractor.h"
 #include "InferenceEngine.h"
 #include <iostream>
-#include <vector>
+#include <array>
 #include <thread>
 #include <atomic>
 #include <chrono>
 #include <iomanip>
+#include <string>
 
-void processingLoop(VoxPath::RingBuffer<float>& buffer, std::atomic<bool>& running) {
-    const int FFT_SIZE = 1024;
-    const int SAMPLE_RATE = 44100;
-    
-    VoxPath::FeatureExtractor extractor(SAMPLE_RATE, FFT_SIZE);
-    
-    // Initialize Inference Engine (Path relative to build dir or absolute)
-    // For simplicity, we assume running from build root where voxpath_model.onnx is copied or path is fixed
-    VoxPath::InferenceEngine inference("../voxpath_model.onnx"); 
-    
-    std::vector<float> chunk(FFT_SIZE);
+#ifndef VOXPATH_MODEL_PATH
+#define VOXPATH_MODEL_PATH "web/public/voxpath_model.onnx"
+#endif
 
-    std::cout << "  -> Processing Thread Started (FFT Size: " << FFT_SIZE << ")" << std::endl;
+namespace {
+
+constexpr double SAMPLE_RATE = 44100.0;
+constexpr std::size_t CHUNK_SIZE = 1024;
+
+void processingLoop(VoxPath::RingBuffer<float>& buffer, VoxPath::FeatureExtractor& extractor,
+                    VoxPath::InferenceEngine& inference, std::atomic<bool>& running) {
+    std::array<float, CHUNK_SIZE> chunk;
+
+    std::cout << "  -> Processing Thread Started (chunk " << CHUNK_SIZE << ", 2 s analysis window)" << std::endl;
 
     while (running) {
-        // Wait for enough data
-        if (buffer.getReadAvailable() >= FFT_SIZE) {
-            // Read 1024 samples
-            // Note: In a sliding window overlap approach, we would peek + read shift.
-            // For this Phase 2 simplistic approach, we process non-overlapping chunks.
-            buffer.read(chunk.data(), FFT_SIZE);
-            
-            // Analyze
-            auto features = extractor.analyze(chunk);
-            
-            // Only print if we detect voice (F0 > 0)
-            if (features.f0 > 0.0) {
-                // Normalize for model (Simple heuristic: F0/300, Amp/1.0)
-                float normPitch = static_cast<float>(features.f0) / 300.0f;
-                float normAmp = static_cast<float>(features.amplitude);
-
-                float prob = inference.predict(normPitch, normAmp);
-
-                std::cout << "\r[VOICE] F0: " << std::fixed << std::setprecision(1) << features.f0 << " Hz"
-                          << " | Jit: " << std::setprecision(2) << features.jitter
-                          << " | Shim: " << std::setprecision(2) << features.shimmer
-                          << " | Prob: " << std::setprecision(2) << prob
-                          << "   " << std::flush;
-            } else {
-                 std::cout << "\r[....] Listening...                                 " << std::flush;
-            }
-
-        } else {
-            // Yield CPU if not enough data
+        if (buffer.getReadAvailable() < CHUNK_SIZE) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
         }
+        buffer.read(chunk.data(), CHUNK_SIZE);
+        const auto features = extractor.analyze(chunk.data(), chunk.size());
+        if (!features.updated) continue;
+
+        const auto& v = features.voice;
+        if (!v.valid) {
+            std::cout << "\r[....] Sustain an 'ahh' (" << std::fixed << std::setprecision(1) << v.voicedSec
+                      << " s voiced in window, need 1.0 s)                                 " << std::flush;
+            continue;
+        }
+
+        const float prob = inference.predict(VoxPath::toModelInput(v));
+        if (prob < 0.0f) continue;
+        std::cout << "\r[VOICE] F0 " << std::fixed << std::setprecision(1) << v.f0MeanHz << " Hz"
+                  << " | Jitter " << std::setprecision(2) << v.jitterLocal * 100.0 << "%"
+                  << " | Shimmer " << v.shimmerLocal * 100.0 << "%"
+                  << " | HNR " << std::setprecision(1) << v.hnrDb << " dB"
+                  << " | P(PD-like) " << std::setprecision(2) << prob << "   " << std::flush;
     }
 }
 
-int main() {
-    std::cout << "Starting VoxPath Audio Engine (Phase 2)..." << std::endl;
+} // namespace
 
-    const size_t BUFFER_SIZE = 65536; 
+int main(int argc, char** argv) {
+    std::cout << "Starting VoxPath Audio Engine..." << std::endl;
+    std::cout << "Research demo only: not a diagnostic or medical device." << std::endl;
+
+    const std::string modelPath = argc > 1 ? argv[1] : VOXPATH_MODEL_PATH;
+
+    const size_t BUFFER_SIZE = 65536;
     VoxPath::RingBuffer<float> ringBuffer(BUFFER_SIZE);
 
     try {
-        VoxPath::AudioCapture capture(ringBuffer, 44100.0, 256);
+        VoxPath::InferenceEngine inference(modelPath);
+        std::cout << "Model loaded: " << modelPath << std::endl;
+        VoxPath::FeatureExtractor extractor(SAMPLE_RATE);
+
+        VoxPath::AudioCapture capture(ringBuffer, SAMPLE_RATE, 256);
         capture.start();
         std::cout << "Audio capture started." << std::endl;
 
         std::atomic<bool> running(true);
-        std::thread processor(processingLoop, std::ref(ringBuffer), std::ref(running));
+        std::thread processor(processingLoop, std::ref(ringBuffer), std::ref(extractor), std::ref(inference),
+                              std::ref(running));
 
         // Run until user presses Enter
         std::cout << "Press [ENTER] to stop..." << std::endl;
         std::cin.get();
-        
+
         running = false;
         if (processor.joinable()) {
             processor.join();

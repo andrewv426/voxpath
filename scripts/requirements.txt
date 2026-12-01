@@ -1,0 +1,11 @@
+# Python 3.10+. Install into a virtualenv:
+#   python3 -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
+numpy>=1.26
+pandas>=2.0
+scikit-learn>=1.5
+# scipy 1.15.x wheels fail to load on some recent macOS builds (thread_bss dyld error)
+scipy>=1.11,<1.15
+onnx>=1.16
+onnxruntime>=1.18
+# Only for scripts/check_extractor_parity.py (Praat reference implementation)
+praat-parselmouth>=0.4.3

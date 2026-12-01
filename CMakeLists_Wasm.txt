@@ -1,0 +1,36 @@
+# Standalone WebAssembly-only build. The main CMakeLists.txt now builds both
+# targets (`emcmake cmake -S . -B build_wasm` takes its EMSCRIPTEN branch);
+# keep this source list in sync with VOXPATH_DSP_SOURCES there.
+cmake_minimum_required(VERSION 3.10)
+project(VoxPathWasm CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+
+include_directories(include)
+include_directories(src)
+
+set(SOURCES
+    src/Autocorrelator.cpp
+    src/VoiceAnalyzer.cpp
+    src/FeatureExtractor.cpp
+    src/WasmBindings.cpp
+)
+
+add_executable(voxpath ${SOURCES})
+target_compile_options(voxpath PRIVATE -O3)
+
+target_link_options(voxpath PRIVATE
+    "-O3"
+    "-lembind"
+    "-sWASM=1"
+    "-sMODULARIZE=1"
+    "-sEXPORT_NAME='Module'"
+    "-sALLOW_MEMORY_GROWTH=1"
+    "-sEXPORTED_RUNTIME_METHODS=['HEAPF32']"
+)
+
+set_target_properties(voxpath PROPERTIES 
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/web/public"
+    OUTPUT_NAME "voxpath"
+    SUFFIX ".js"
+)

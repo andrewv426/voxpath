@@ -1,70 +1,63 @@
 #include "InferenceEngine.h"
+
 #include <iostream>
-#include <array>
+#include <sstream>
+#include <stdexcept>
 
 namespace VoxPath {
 
+namespace {
+std::string expectedFeatureList() {
+    std::ostringstream joined;
+    for (std::size_t i = 0; i < kNumModelFeatures; ++i) {
+        if (i) joined << ',';
+        joined << kModelFeatureNames[i];
+    }
+    return joined.str();
+}
+} // namespace
+
 InferenceEngine::InferenceEngine(const std::string& modelPath)
-    : env_(ORT_LOGGING_LEVEL_WARNING, "VoxPathInference") {
-    
+    : env_(ORT_LOGGING_LEVEL_WARNING, "VoxPathInference"),
+      memoryInfo_(Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault)) {
     Ort::SessionOptions sessionOptions;
     sessionOptions.SetIntraOpNumThreads(1);
     sessionOptions.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_BASIC);
-
-    // Load Model
     session_ = Ort::Session(env_, modelPath.c_str(), sessionOptions);
 
-    // Get Input/Output Names
-    // For this specific Dummy model, we know inputs are 'input' and outputs are 'output'.
-    // However, robustly we should query.
-    // NOTE: The C++ API for getting names implies ownership transfer in some versions.
-    // For simplicity in this tutorial phase, we will hardcode the names matching generate_model.py.
-    // Using dynamic names requires careful memory management with Ort::AllocatedStringPtr.
-    
-    inputNames_.push_back("input");
-    outputNames_.push_back("output");
+    Ort::AllocatorWithDefaultOptions allocator;
+    if (session_.GetInputCount() != 1 || session_.GetOutputCount() < 1) {
+        throw std::runtime_error("Model must have one input and at least one output");
+    }
+    inputName_ = session_.GetInputNameAllocated(0, allocator).get();
+    outputName_ = session_.GetOutputNameAllocated(0, allocator).get();
+
+    const auto inputDims = session_.GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
+    if (inputDims.size() != 2 || inputDims[1] != static_cast<int64_t>(kNumModelFeatures)) {
+        throw std::runtime_error("Model input width does not match the " + std::to_string(kNumModelFeatures) +
+                                 " extracted features");
+    }
+
+    auto names = session_.GetModelMetadata().LookupCustomMetadataMapAllocated("feature_names", allocator);
+    const auto expectedNames = expectedFeatureList();
+    if (!names || expectedNames != names.get()) {
+        throw std::runtime_error("Model feature_names metadata does not match the extractor: expected \"" +
+                                 expectedNames + "\"");
+    }
+
+    inputTensor_ = Ort::Value::CreateTensor<float>(memoryInfo_, input_.data(), input_.size(), inputShape_.data(),
+                                                   inputShape_.size());
+    outputTensor_ = Ort::Value::CreateTensor<float>(memoryInfo_, output_.data(), output_.size(),
+                                                    outputShape_.data(), outputShape_.size());
 }
 
-float InferenceEngine::predict(float pitch, float amplitude) {
-    // 1. Prepare Input Tensor
-    // Shape: [1, 2] -> Batch 1, 2 features
-    std::vector<int64_t> inputShape = {1, 2};
-    std::vector<float> inputData = {pitch, amplitude}; // Normalized assumed
-
-    // Create memory info for CPU
-    auto memoryInfo = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
-    
-    Ort::Value inputTensor = Ort::Value::CreateTensor<float>(
-        memoryInfo, 
-        inputData.data(), 
-        inputData.size(), 
-        inputShape.data(), 
-        inputShape.size()
-    );
-
-    // 2. Run Inference
-    // Session::Run expects arrays of names and values
-    // auto outputTensors = session_.Run(Ort::RunOptions{nullptr}, inputNames_.data(), &inputTensor, 1, outputNames_.data(), 1);
-    
-    // Using try-catch for safety
+float InferenceEngine::predict(const ModelInput& features) {
+    input_ = features;
+    const char* inputNames[] = {inputName_.c_str()};
+    const char* outputNames[] = {outputName_.c_str()};
     try {
-        auto outputTensors = session_.Run(
-            Ort::RunOptions{nullptr}, 
-            inputNames_.data(), 
-            &inputTensor, 
-            1, 
-            outputNames_.data(), 
-            1
-        );
-
-        // 3. Extract Output
-        // Output is [1, 2] logits/probs -> [Healthy, Pathology]
-        // We want the standard probability of class 1 (Pathology)
-        float* floatArr = outputTensors[0].GetTensorMutableData<float>();
-        
-        // Return class 1 probability
-        return floatArr[1]; 
-        
+        session_.Run(Ort::RunOptions{nullptr}, inputNames, &inputTensor_, 1, outputNames, &outputTensor_, 1);
+        return output_[1];  // [P(healthy), P(Parkinson's)]
     } catch (const Ort::Exception& e) {
         std::cerr << "ONNX Inference Error: " << e.what() << std::endl;
         return -1.0f;

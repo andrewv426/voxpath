@@ -59,6 +59,12 @@ button.recording {
   flex-wrap: wrap;
 }
 
+.voicing {
+  margin-top: 1rem;
+  color: #888;
+  font-size: 0.85rem;
+}
+
 .footer {
   margin-top: 4rem;
   color: #444;

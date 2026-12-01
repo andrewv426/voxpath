@@ -1,65 +1,74 @@
 #pragma once
 
+#include "ModelFeatures.h"
+#include "VoiceAnalyzer.h"
+
+#include <cstddef>
 #include <vector>
-#include <complex>
-#include <fftw3.h>
-#include <deque>
 
 namespace VoxPath {
 
+struct ExtractorConfig {
+    double windowSec = 2.0;  // sustained-vowel analysis window
+    double hopSec = 0.5;     // re-analyse after this much new audio
+    VoiceAnalysisConfig voice;
+};
+
+/** Result of pushing one chunk of audio. */
 struct FrameFeatures {
-    double f0;          // Fundamental Frequency (Hz)
-    double amplitude;   // Peak Amplitude (Linear)
-    double jitter;      // Running approx. jitter
-    double shimmer;     // Running approx. shimmer
+    bool updated = false;   // a window analysis finished during this call
+    double levelDb = -120;  // RMS level of the pushed chunk (dBFS)
+    double f0 = 0.0;        // pitch of the latest 40 ms frame, 0 if unvoiced
+    VoiceFeatures voice;    // most recent window analysis
 };
 
 /**
- * @brief Performs DSP analysis on audio chunks.
- * 
- * Responsibilities:
- * 1. Hamming Window application.
- * 2. FFT via FFTW3.
- * 3. F0 (Fudamental Frequency) extraction via spectral peak picking.
- * 4. Jitter/Shimmer calculation over a rolling window of history.
+ * @brief Streaming front end shared by the native engine and the Wasm build.
+ *
+ * Keeps the last windowSec of audio in a preallocated ring and runs
+ * VoiceAnalyzer over it every hopSec. Call from the processing thread, never
+ * from the audio callback: the analysis is far too heavy for real-time context.
  */
 class FeatureExtractor {
 public:
-    FeatureExtractor(int sampleRate, int fftSize);
-    ~FeatureExtractor();
+    explicit FeatureExtractor(double sampleRate, const ExtractorConfig& config = {});
 
-    // Prevent copies because of raw pointers (fftw_plan)
     FeatureExtractor(const FeatureExtractor&) = delete;
     FeatureExtractor& operator=(const FeatureExtractor&) = delete;
 
     /**
-     * @brief Process a chunk of time-domain audio.
-     * @param chunk Input audio (must match fftSize).
-     * @return FrameFeatures Extracted biomarkers.
+     * @brief Append audio and analyse when a hop's worth has accumulated.
      */
-    FrameFeatures analyze(const std::vector<float>& chunk);
+    FrameFeatures analyze(const float* samples, std::size_t n);
+    FrameFeatures analyze(const std::vector<float>& chunk) { return analyze(chunk.data(), chunk.size()); }
+
+    /** @brief Analyse a complete recording in one pass (offline use). */
+    VoiceFeatures analyzeRecording(const float* samples, std::size_t n);
+
+    /**
+     * @brief Set the noise gate threshold.
+     * @param db Threshold in decibels (e.g. -40.0).
+     */
+    void setNoiseThreshold(float db);
+
+    /** @brief Forget buffered audio (e.g. when the microphone restarts). */
+    void reset();
+
+    const FrameFeatures& latest() const { return latest_; }
+    double sampleRate() const { return analyzer_.sampleRate(); }
 
 private:
-    void applyHammingWindow(const std::vector<float>& input);
-    void computeFFT();
-    double extractF0();
-    
-    // Config
-    int sampleRate_;
-    int fftSize_;
-    
-    // FFTW Resources (RAII managed in this class)
-    float* fftIn_;
-    fftwf_complex* fftOut_;
-    fftwf_plan fftPlan_;
+    // Copy the newest `count` samples from the ring into `out`, oldest first.
+    void copyNewest(std::size_t count, float* out) const;
 
-    // DSP buffers
-    std::vector<float> hammingWindow_;
-    
-    // Biomarker History (for Jitter/Shimmer)
-    std::deque<double> f0History_;
-    std::deque<double> ampHistory_;
-    static const size_t HISTORY_SIZE = 5; 
+    VoiceAnalyzer analyzer_;
+    std::vector<float> ring_;
+    std::vector<float> window_;
+    std::size_t writePos_ = 0;
+    std::size_t filled_ = 0;
+    std::size_t sinceAnalysis_ = 0;
+    std::size_t hopSamples_;
+    FrameFeatures latest_;
 };
 
 } // namespace VoxPath

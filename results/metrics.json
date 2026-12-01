@@ -1,0 +1,373 @@
+{
+  "dataset": {
+    "name": "UCI Parkinsons (Oxford Parkinson's Disease Detection Dataset)",
+    "url": "https://archive.ics.uci.edu/dataset/174/parkinsons",
+    "recordings": 195,
+    "subjects": 32,
+    "subjects_pd": 24,
+    "subjects_healthy": 8,
+    "recordings_pd": 147,
+    "recordings_healthy": 48
+  },
+  "features": [
+    "MDVP:Jitter(%)",
+    "MDVP:RAP",
+    "MDVP:PPQ",
+    "MDVP:Shimmer",
+    "MDVP:Shimmer(dB)",
+    "Shimmer:APQ3",
+    "Shimmer:APQ5",
+    "MDVP:APQ",
+    "NHR",
+    "HNR"
+  ],
+  "model": {
+    "type": "logistic regression, L2, class_weight=balanced",
+    "preprocessing": "clamp each feature to its training range, log() of ratio features (all except HNR), then standardisation; all inside the ONNX graph",
+    "final_C": 0.01,
+    "standardised_coefficients": {
+      "MDVP:Jitter(%)": 0.1054,
+      "MDVP:RAP": 0.0978,
+      "MDVP:PPQ": 0.1143,
+      "MDVP:Shimmer": 0.1213,
+      "MDVP:Shimmer(dB)": 0.1159,
+      "Shimmer:APQ3": 0.0832,
+      "Shimmer:APQ5": 0.1092,
+      "MDVP:APQ": 0.179,
+      "NHR": 0.0862,
+      "HNR": -0.0677
+    },
+    "decision_threshold": 0.5
+  },
+  "evaluation": {
+    "protocol": "20 x repeated stratified subject-grouped 5-fold CV. Inside each training fold, an inner grouped 4-fold CV (class-balanced log-loss) picks the model family (logistic regression, random forest, gradient boosting, MLP) and C for logistic regression, and the winner is refit on that fold; the outer test subjects are never used to choose. No subject appears in both train and test. per_fold = mean +- std over all test folds; pooled_out_of_fold and subject_level = mean +- std over repeats.",
+    "nested_selection": {
+      "per_fold": {
+        "accuracy": {
+          "mean": 0.7001,
+          "std": 0.1295,
+          "n": 100
+        },
+        "balanced_accuracy": {
+          "mean": 0.7122,
+          "std": 0.1461,
+          "n": 92
+        },
+        "roc_auc": {
+          "mean": 0.7599,
+          "std": 0.1849,
+          "n": 92
+        },
+        "sensitivity": {
+          "mean": 0.6858,
+          "std": 0.1863,
+          "n": 100
+        },
+        "specificity": {
+          "mean": 0.7343,
+          "std": 0.3159,
+          "n": 92
+        }
+      },
+      "pooled_out_of_fold": {
+        "accuracy": {
+          "mean": 0.7015,
+          "std": 0.0242,
+          "n": 20
+        },
+        "balanced_accuracy": {
+          "mean": 0.7112,
+          "std": 0.0457,
+          "n": 20
+        },
+        "roc_auc": {
+          "mean": 0.7163,
+          "std": 0.0613,
+          "n": 20
+        },
+        "sensitivity": {
+          "mean": 0.6922,
+          "std": 0.0201,
+          "n": 20
+        },
+        "specificity": {
+          "mean": 0.7302,
+          "std": 0.0945,
+          "n": 20
+        }
+      },
+      "subject_level": {
+        "accuracy": {
+          "mean": 0.7297,
+          "std": 0.0409,
+          "n": 20
+        },
+        "balanced_accuracy": {
+          "mean": 0.7469,
+          "std": 0.0598,
+          "n": 20
+        },
+        "roc_auc": {
+          "mean": 0.7331,
+          "std": 0.0673,
+          "n": 20
+        },
+        "sensitivity": {
+          "mean": 0.7125,
+          "std": 0.0403,
+          "n": 20
+        },
+        "specificity": {
+          "mean": 0.7812,
+          "std": 0.1138,
+          "n": 20
+        }
+      },
+      "chosen_C_counts": {
+        "0.003": 6,
+        "0.01": 33,
+        "0.03": 43,
+        "0.1": 8,
+        "0.3": 3,
+        "1.0": 1,
+        "3.0": 6
+      },
+      "chosen_family_counts": {
+        "logistic_regression": 100
+      }
+    },
+    "final_selection_inner_losses": {
+      "logistic_regression": 0.5801,
+      "random_forest": 1.6511,
+      "gradient_boosting": 1.9271,
+      "mlp_8_hidden": 0.7753
+    },
+    "leave_one_subject_out": {
+      "recording_level": {
+        "accuracy": 0.7128,
+        "balanced_accuracy": 0.7394,
+        "roc_auc": 0.75,
+        "sensitivity": 0.6871,
+        "specificity": 0.7917
+      },
+      "subject_level": {
+        "accuracy": 0.75,
+        "balanced_accuracy": 0.7917,
+        "roc_auc": 0.7708,
+        "sensitivity": 0.7083,
+        "specificity": 0.875
+      }
+    },
+    "majority_class_baseline_per_fold": {
+      "accuracy": {
+        "mean": 0.7531,
+        "std": 0.1374,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.5,
+        "std": 0.0,
+        "n": 92
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "std": 0.0,
+        "n": 92,
+        "note": "constant score"
+      },
+      "sensitivity": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 92
+      }
+    }
+  },
+  "comparison_per_fold_descriptive_only": {
+    "logistic_regression (C tuned in inner CV)": {
+      "accuracy": {
+        "mean": 0.7001,
+        "std": 0.1295,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.7122,
+        "std": 0.1461,
+        "n": 92
+      },
+      "roc_auc": {
+        "mean": 0.7599,
+        "std": 0.1849,
+        "n": 92
+      },
+      "sensitivity": {
+        "mean": 0.6858,
+        "std": 0.1863,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.7343,
+        "std": 0.3159,
+        "n": 92
+      }
+    },
+    "random_forest": {
+      "accuracy": {
+        "mean": 0.6716,
+        "std": 0.1234,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.5201,
+        "std": 0.1374,
+        "n": 92
+      },
+      "roc_auc": {
+        "mean": 0.6688,
+        "std": 0.1519,
+        "n": 92
+      },
+      "sensitivity": {
+        "mean": 0.8244,
+        "std": 0.1373,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.2106,
+        "std": 0.3093,
+        "n": 92
+      }
+    },
+    "gradient_boosting": {
+      "accuracy": {
+        "mean": 0.6747,
+        "std": 0.1183,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.521,
+        "std": 0.1296,
+        "n": 92
+      },
+      "roc_auc": {
+        "mean": 0.5966,
+        "std": 0.172,
+        "n": 92
+      },
+      "sensitivity": {
+        "mean": 0.8313,
+        "std": 0.1271,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.2056,
+        "std": 0.2925,
+        "n": 92
+      }
+    },
+    "mlp_8_hidden": {
+      "accuracy": {
+        "mean": 0.6907,
+        "std": 0.1262,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.5235,
+        "std": 0.1146,
+        "n": 92
+      },
+      "roc_auc": {
+        "mean": 0.7064,
+        "std": 0.1609,
+        "n": 92
+      },
+      "sensitivity": {
+        "mean": 0.8755,
+        "std": 0.1493,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.1624,
+        "std": 0.2849,
+        "n": 92
+      }
+    }
+  },
+  "reference_not_deployable": {
+    "all_22_dataset_features_logistic_regression": {
+      "accuracy": {
+        "mean": 0.7059,
+        "std": 0.1217,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.6565,
+        "std": 0.1636,
+        "n": 92
+      },
+      "roc_auc": {
+        "mean": 0.8011,
+        "std": 0.1559,
+        "n": 92
+      },
+      "sensitivity": {
+        "mean": 0.74,
+        "std": 0.1722,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.5676,
+        "std": 0.3636,
+        "n": 92
+      }
+    },
+    "row_level_cv_LEAKS_SUBJECTS_do_not_cite": {
+      "accuracy": {
+        "mean": 0.7241,
+        "std": 0.067,
+        "n": 100
+      },
+      "balanced_accuracy": {
+        "mean": 0.7517,
+        "std": 0.0642,
+        "n": 100
+      },
+      "roc_auc": {
+        "mean": 0.8041,
+        "std": 0.0663,
+        "n": 100
+      },
+      "sensitivity": {
+        "mean": 0.6975,
+        "std": 0.0886,
+        "n": 100
+      },
+      "specificity": {
+        "mean": 0.8059,
+        "std": 0.1126,
+        "n": 100
+      }
+    }
+  },
+  "onnx": {
+    "path": "web/public/voxpath_model.onnx",
+    "opset": 13,
+    "ir_version": 8,
+    "input": "features float32 [batch, 10]",
+    "output": "probabilities float32 [batch, 2]",
+    "checker": "passed (full_check)",
+    "max_abs_diff_vs_sklearn_heldout_subjects": 9.090815522583284e-08,
+    "max_abs_diff_vs_sklearn_all_rows": 9.480853357946017e-08
+  },
+  "versions": {
+    "python": "3.10.20",
+    "scikit-learn": "1.7.2",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.23.2",
+    "numpy": "2.2.6"
+  }
+}
